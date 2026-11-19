@@ -1,0 +1,145 @@
+// The main layout: sidebar · breadcrumb + section tabs + page · pages panel.
+import { useEffect, useState } from "react";
+import { useApp, children, getItem, openSection, path, updateItem, type ItemRow } from "../lib/store";
+import { SECTION_COLORS } from "../lib/model";
+import { setPrefs, usePrefs, getPrefs, type PanelMode } from "../lib/prefs";
+import { Sidebar, deleteItem, newSection, notebookMenu } from "./Sidebar";
+import { PagesPanel } from "./Pages";
+import { PageView } from "./PageView";
+import { Settings } from "./Settings";
+import { Icon } from "./icons";
+import { ask, openMenu, openMenuAt, type MenuItem } from "./overlays";
+
+const useNarrow = () => {
+  const [narrow, setNarrow] = useState(() => matchMedia("(max-width: 820px)").matches);
+  useEffect(() => {
+    const m = matchMedia("(max-width: 820px)");
+    const on = () => setNarrow(m.matches);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return narrow;
+};
+
+function sectionMenu(sec: ItemRow): MenuItem[] {
+  return [
+    { label: "Rename or recolor…", onSelect: async () => { const r = await ask("Section", sec.title, "Save", SECTION_COLORS.map((_, i) => String(i)), sec.color); if (r) await updateItem(sec.id, { title: r.text, color: r.color }); } },
+    { label: "Delete", danger: true, separatorBefore: true, onSelect: () => void deleteItem(sec) }
+  ];
+}
+
+function Tabs({ notebookId }: { notebookId: string }) {
+  const app = useApp();
+  const secs = children(notebookId, "section", app);
+  return (
+    <div className="tabs" role="tablist" aria-label="Sections">
+      {secs.map((sec) => {
+        const c = SECTION_COLORS[Number(sec.color ?? 0) % SECTION_COLORS.length] ?? SECTION_COLORS[0];
+        const on = app.nav.sectionId === sec.id;
+        return (
+          <button key={sec.id} role="tab" aria-selected={on} className={`tab${on ? " on" : ""}`}
+            style={on ? { boxShadow: `inset 0 3px 0 ${c.bar}` } : { background: c.bg, color: c.fg }}
+            onClick={() => openSection(sec.id)} onDoubleClick={() => sectionMenu(sec)[0].onSelect()}
+            onContextMenu={(e) => openMenu(e, sectionMenu(sec))}>
+            {sec.title}
+          </button>
+        );
+      })}
+      <button className="tab add" aria-label="New section" title="New section" onClick={() => void newSection(notebookId)}>{Icon.plus()}</button>
+    </div>
+  );
+}
+
+function Strip({ side, mode, onPeek }: { side: "left" | "right"; mode: PanelMode; onPeek: () => void }) {
+  return (
+    <div className={`strip strip-${side}`} onMouseEnter={mode === "unpinned" ? onPeek : undefined}>
+      <button className="ibtn boxed" aria-label={side === "left" ? "Show notebooks" : "Show pages"} title={side === "left" ? "Show notebooks (Ctrl+\\)" : "Show pages (Ctrl+])"}
+        onClick={() => setPrefs({ [side]: "pinned" })}>
+        {side === "left" ? Icon.panelLeft() : Icon.panelRight()}
+      </button>
+    </div>
+  );
+}
+
+export function Shell() {
+  const app = useApp();
+  const prefs = usePrefs();
+  const narrow = useNarrow();
+  const [peek, setPeek] = useState<null | "left" | "right">(null);
+  const [drawer, setDrawer] = useState<null | "left" | "right">(null);
+  const [settings, setSettings] = useState(false);
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      if (e.key === "\\" || e.key === "]") {
+        e.preventDefault();
+        const side = e.key === "\\" ? "left" : "right";
+        if (matchMedia("(max-width: 820px)").matches) return setDrawer((d) => (d === side ? null : side));
+        setPrefs({ [side]: getPrefs()[side] === "pinned" ? "hidden" : "pinned" });
+      }
+    };
+    addEventListener("keydown", k);
+    return () => removeEventListener("keydown", k);
+  }, []);
+  useEffect(() => { if (!narrow) setDrawer(null); }, [narrow]);
+
+  const nbPath = path(app.nav.notebookId, app);
+  const nb = getItem(app.nav.notebookId, app);
+  const left = narrow ? "hidden" : prefs.left;
+  const right = narrow ? "hidden" : prefs.right;
+
+  return (
+    <div className="shell" data-left={left} data-right={right}>
+      {!narrow && (left === "pinned" ? <Sidebar mode="pinned" onNavigate={() => {}} onSettings={() => setSettings(true)} /> : <Strip side="left" mode={left} onPeek={() => setPeek("left")} />)}
+
+      <main className="main">
+        <header className="topbar">
+          {narrow && <button className="ibtn big" aria-label="Open notebooks" onClick={() => setDrawer("left")}>{Icon.menu()}</button>}
+          <nav className="crumbs" aria-label="Where you are">
+            {nbPath.map((p, i) => (
+              <span key={p.id} className={i === nbPath.length - 1 ? "cur" : ""}>
+                {i > 0 && <span className="slash" aria-hidden="true">/</span>}
+                {i === nbPath.length - 1 && nb ? (
+                  <button className="crumb-btn" onClick={(e) => openMenuAt(e.currentTarget, notebookMenu(nb))}>{p.title}</button>
+                ) : p.title}
+              </span>
+            ))}
+          </nav>
+          <span className="sp" />
+          {narrow && <button className="ibtn big" aria-label="Open pages" onClick={() => setDrawer("right")}>{Icon.page()}</button>}
+        </header>
+        {app.nav.notebookId ? <Tabs notebookId={app.nav.notebookId} /> : <div className="tabs" />}
+        <div className="page-wrap"><PageView /></div>
+      </main>
+
+      {!narrow && (right === "pinned" ? <PagesPanel mode="pinned" onNavigate={() => {}} /> : <Strip side="right" mode={right} onPeek={() => setPeek("right")} />)}
+
+      {/* Unpinned panels slide over the page while the pointer is on them. */}
+      {!narrow && peek === "left" && left === "unpinned" && (
+        <div className="peek peek-left" onMouseLeave={() => setPeek(null)}>
+          <Sidebar mode="unpinned" onNavigate={() => setPeek(null)} onSettings={() => { setPeek(null); setSettings(true); }} />
+        </div>
+      )}
+      {!narrow && peek === "right" && right === "unpinned" && (
+        <div className="peek peek-right" onMouseLeave={() => setPeek(null)}>
+          <PagesPanel mode="unpinned" onNavigate={() => setPeek(null)} />
+        </div>
+      )}
+
+      {/* Phone: panels open as drawers. */}
+      {narrow && drawer && (
+        <div className="drawer-scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) setDrawer(null); }}>
+          <div className={`drawer drawer-${drawer}`}>
+            <button className="ibtn drawer-x" aria-label="Close" onClick={() => setDrawer(null)}>{Icon.close()}</button>
+            {drawer === "left"
+              ? <Sidebar mode="pinned" onNavigate={() => setDrawer(null)} onSettings={() => { setDrawer(null); setSettings(true); }} />
+              : <PagesPanel mode="pinned" onNavigate={() => setDrawer(null)} />}
+          </div>
+        </div>
+      )}
+
+      {settings && <Settings onClose={() => setSettings(false)} />}
+    </div>
+  );
+}

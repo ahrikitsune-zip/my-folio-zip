@@ -1,0 +1,164 @@
+// Left panel: Pinned, Recent, and the notebook tree (notebooks inside notebooks).
+import { useApp, children, createItem, getItem, isAlive, items, openNotebook, openPage, path, reconnect, sharedState, trashItem, restoreItem, updateItem, type ItemRow } from "../lib/store";
+import { NOTEBOOK_COLORS, SECTION_COLORS } from "../lib/model";
+import { getPrefs, setPrefs, usePrefs, type PanelMode } from "../lib/prefs";
+import { Caret, Icon, Logo } from "./icons";
+import { ask, confirmBox, openMenu, openMenuAt, showToast, type MenuItem } from "./overlays";
+
+export async function newNotebook(parentId: string | null) {
+  const r = await ask(parentId ? "New notebook inside" : "New notebook", "", "Create", NOTEBOOK_COLORS, NOTEBOOK_COLORS[0]);
+  if (!r) return;
+  const id = await createItem("notebook", parentId, r.text, { color: r.color });
+  const sec = await createItem("section", id, "Notes", { color: "0" });
+  if (parentId) setPrefs({ collapsed: getPrefs().collapsed.filter((c) => c !== parentId) });
+  const pg = await createItem("page", sec, "", { layout: "flowing" });
+  openPage(pg);
+  focusTitle();
+}
+export const focusTitle = () => setTimeout(() => (document.querySelector(".page-title") as HTMLTextAreaElement | null)?.focus(), 30);
+
+export async function newSection(notebookId: string) {
+  const used = children(notebookId, "section").length;
+  const r = await ask("New section", "", "Create", SECTION_COLORS.map((_, i) => String(i)), String(used % SECTION_COLORS.length));
+  if (!r) return;
+  const sec = await createItem("section", notebookId, r.text, { color: r.color });
+  const pg = await createItem("page", sec, "", { layout: "flowing" });
+  openPage(pg);
+  focusTitle();
+}
+
+export async function deleteItem(it: ItemRow) {
+  const what = it.kind === "notebook" ? "notebook" : it.kind === "section" ? "section" : "page";
+  const inside = it.kind === "page" ? "" : " and everything in it";
+  if (it.kind !== "page" && !(await confirmBox(`Delete “${it.title}”?`, `The ${what}${inside} will move to the trash. You can undo right after.`))) return;
+  await trashItem(it.id);
+  showToast(`Deleted “${it.title}”`, { label: "Undo", run: () => void restoreItem(it.id) });
+}
+
+export function notebookMenu(nb: ItemRow): MenuItem[] {
+  return [
+    { label: "New section", onSelect: () => void newSection(nb.id) },
+    { label: "New notebook inside", onSelect: () => void newNotebook(nb.id) },
+    { label: "Rename…", separatorBefore: true, onSelect: async () => { const r = await ask("Rename notebook", nb.title, "Save", NOTEBOOK_COLORS, nb.color); if (r) await updateItem(nb.id, { title: r.text, color: r.color }); } },
+    { label: nb.pinned ? "Unpin" : "Pin", onSelect: () => void updateItem(nb.id, { pinned: !nb.pinned }) },
+    { label: "Delete", danger: true, separatorBefore: true, onSelect: () => void deleteItem(nb) }
+  ];
+}
+
+export function PanelButtons({ side, mode }: { side: "left" | "right"; mode: PanelMode }) {
+  const pinned = mode === "pinned";
+  return (
+    <>
+      <button className="ibtn hide-m" aria-pressed={pinned} aria-label={pinned ? "Unpin panel (slides out on hover)" : "Pin panel"} title={pinned ? "Unpin" : "Pin"}
+        onClick={() => setPrefs({ [side]: pinned ? "unpinned" : "pinned" })} data-on={pinned}>
+        {Icon.pin(pinned)}
+      </button>
+      <button className="ibtn hide-m" aria-label="Hide panel" title={`Hide (${side === "left" ? "Ctrl+\\" : "Ctrl+]"})`} onClick={() => setPrefs({ [side]: "hidden" })}>
+        {side === "left" ? Icon.panelLeft() : Icon.panelRight()}
+      </button>
+    </>
+  );
+}
+
+function SyncChip() {
+  const { sync } = useApp();
+  const label: Record<string, string> = {
+    local: "This device only", idle: "Synced", syncing: "Syncing…", offline: "Offline — saved here", auth: "Sign in to sync", error: "Sync problem"
+  };
+  const clickable = sync.status === "auth";
+  return (
+    <button className={`sync s-${sync.status}`} onClick={clickable ? () => void reconnect() : undefined} disabled={!clickable}
+      title={sync.message || (sync.email ? `Google Drive: ${sync.email}` : undefined)}>
+      <i aria-hidden="true" />{label[sync.status]}
+    </button>
+  );
+}
+
+export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onNavigate: () => void; onSettings: () => void }) {
+  const app = useApp();
+  const prefs = usePrefs();
+  const pinnedItems = items(app).filter((i) => i.pinned && isAlive(i.id, app) && i.kind !== "section").sort((a, b) => a.title.localeCompare(b.title));
+  const recent = sharedState(app).recent.filter((r) => isAlive(r.pageId, app) && getItem(r.pageId, app)?.kind === "page").slice(0, 5);
+  const activePath = new Set(path(app.nav.notebookId, app).map((p) => p.id));
+  const go = (fn: () => void) => { fn(); onNavigate(); };
+
+  const Tree = ({ parentId, depth }: { parentId: string | null; depth: number }) => (
+    <>
+      {children(parentId, "notebook", app).map((nb) => {
+        const kids = children(nb.id, "notebook", app);
+        const open = !prefs.collapsed.includes(nb.id);
+        const on = app.nav.notebookId === nb.id;
+        return (
+          <div key={nb.id} role="treeitem" aria-expanded={kids.length ? open : undefined} aria-selected={on}>
+            <div className={`row-item${on ? " on" : activePath.has(nb.id) ? " trail" : ""}`} style={{ paddingLeft: 6 + depth * 16 }}
+              onContextMenu={(e) => openMenu(e, notebookMenu(nb))}>
+              <button className="caret" aria-label={open ? "Collapse" : "Expand"} tabIndex={kids.length ? 0 : -1} style={{ visibility: kids.length ? "visible" : "hidden" }}
+                onClick={() => setPrefs({ collapsed: open ? [...prefs.collapsed, nb.id] : prefs.collapsed.filter((c) => c !== nb.id) })}>
+                <Caret open={open} />
+              </button>
+              <button className="lbl" onClick={() => go(() => openNotebook(nb.id))}>
+                <span className="nb-dot" style={{ background: nb.color || "#2F5BEA" }} />
+                <span className="txt">{nb.title}</span>
+              </button>
+              <button className="ibtn more" aria-label={`More for ${nb.title}`} onClick={(e) => openMenuAt(e.currentTarget, notebookMenu(nb))}>{Icon.more()}</button>
+            </div>
+            {open && kids.length > 0 && <div role="group"><Tree parentId={nb.id} depth={depth + 1} /></div>}
+          </div>
+        );
+      })}
+    </>
+  );
+
+  return (
+    <nav className={`side panel-${mode}`} aria-label="Notebooks">
+      <div className="side-head">
+        <Logo />
+        <b>Folio</b>
+        <span className="sp" />
+        <PanelButtons side="left" mode={mode} />
+      </div>
+      <div className="side-sync"><SyncChip /></div>
+      <div className="side-scroll">
+        {pinnedItems.length > 0 && (
+          <section>
+            <h2 className="sec-h">Pinned</h2>
+            {pinnedItems.map((p) => (
+              <div key={p.id} className={`row-item${app.nav.pageId === p.id || app.nav.notebookId === p.id ? " on" : ""}`}>
+                <button className="lbl" onClick={() => go(() => (p.kind === "page" ? openPage(p.id) : openNotebook(p.id)))}>
+                  {p.kind === "page" ? <span className="pg-ic">{Icon.page()}</span> : <span className="nb-dot" style={{ background: p.color || "#2F5BEA" }} />}
+                  <span className="txt">{p.title || "Untitled page"}</span>
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
+        {recent.length > 0 && (
+          <section>
+            <h2 className="sec-h">Recent</h2>
+            {recent.map((r) => {
+              const p = getItem(r.pageId, app)!;
+              return (
+                <div key={r.pageId} className={`row-item${app.nav.pageId === r.pageId ? " on" : ""}`}>
+                  <button className="lbl" onClick={() => go(() => openPage(r.pageId))}>
+                    <span className="pg-ic">{Icon.page()}</span><span className="txt">{p.title || "Untitled page"}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </section>
+        )}
+        <section role="tree" aria-label="Notebooks">
+          <h2 className="sec-h">Notebooks
+            <button className="ibtn" aria-label="New notebook" title="New notebook" onClick={() => void newNotebook(null)}>{Icon.plus()}</button>
+          </h2>
+          <Tree parentId={null} depth={0} />
+          {children(null, "notebook", app).length === 0 && <p className="empty">No notebooks yet.</p>}
+        </section>
+        <button className="add-row" onClick={() => void newNotebook(null)}>{Icon.plus()} New notebook</button>
+      </div>
+      <div className="side-foot">
+        <button className="add-row" onClick={onSettings}>{Icon.gear()} Settings</button>
+      </div>
+    </nav>
+  );
+}

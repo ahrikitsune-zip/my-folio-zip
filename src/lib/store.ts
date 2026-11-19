@@ -1,0 +1,386 @@
+// App state: the unlocked key, decrypted records in memory, navigation, and sync.
+import { useSyncExternalStore } from "react";
+import { createVault, decryptJson, encryptJson, unlockVault, type Vault } from "./crypto";
+import { deviceId, local, type LocalRec } from "./db";
+import { AuthNeeded, DriveRemote, accountEmail, findOrCreateFolder, hasToken, signInGoogle } from "./drive";
+import { syncOnce } from "./sync";
+import {
+  STATE_ID, contentId, newId, type Content, type Item, type ItemKind, type Rec, type RecordData, type SharedState
+} from "./model";
+
+export type Phase = "loading" | "welcome" | "create" | "showRecovery" | "locked" | "remoteUnlock" | "ready";
+export type SyncStatus = "local" | "idle" | "syncing" | "offline" | "auth" | "error";
+
+interface State {
+  phase: Phase;
+  recs: Map<string, Rec>;
+  nav: { notebookId: string | null; sectionId: string | null; pageId: string | null };
+  sync: { status: SyncStatus; email?: string; message?: string; last?: number };
+  pendingVault?: Vault;          // a vault found in Drive, waiting for the passphrase
+  newRecovery?: string;          // shown once after setup
+  version: number;
+}
+
+let s: State = {
+  phase: "loading",
+  recs: new Map(),
+  nav: { notebookId: null, sectionId: null, pageId: null },
+  sync: { status: "local" },
+  version: 0
+};
+let dek: CryptoKey | null = null;
+let remote: DriveRemote | null = null;
+let navigatedSinceLaunch = false;
+const DEVICE = deviceId();
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<State>) {
+  s = { ...s, ...patch, version: s.version + 1 };
+  listeners.forEach((l) => l());
+}
+export const getState = () => s;
+export function useApp() {
+  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => s);
+}
+
+/* ---------------- unlock & setup ---------------- */
+
+export async function init() {
+  const vault = await local.getVault();
+  const mode = await local.getMode();
+  const drive = await local.getDrive();
+  if (mode === "drive") set({ sync: { status: hasToken() ? "idle" : "auth", email: drive.email } });
+  if (!vault) return set({ phase: "welcome" });
+  const key = await local.getKey();
+  if (key) return openWithKey(key);
+  set({ phase: "locked" });
+}
+
+async function openWithKey(key: CryptoKey) {
+  dek = key;
+  const recs = new Map<string, Rec>();
+  for (const r of await local.all()) {
+    try { recs.set(r.id, { id: r.id, updatedAt: r.updatedAt, device: r.device, data: await decryptJson<RecordData>(key, r.env) }); } catch { /* unreadable: skip */ }
+  }
+  set({ recs, phase: "ready" });
+  restoreLastOpened();
+  startSyncLoop();
+}
+
+export async function unlock(secret: string, useRecovery: boolean, remember: boolean) {
+  const vault = s.phase === "remoteUnlock" ? s.pendingVault! : (await local.getVault())!;
+  const key = await unlockVault(vault, secret, useRecovery);
+  if (!key) return false;
+  if (s.phase === "remoteUnlock") await adoptRemoteVault(vault, key);
+  await local.setKey(remember ? key : null);
+  await openWithKey(key);
+  return true;
+}
+
+export async function createNew(passphrase: string, remember: boolean) {
+  const { vault, dek: key, recovery } = await createVault(passphrase);
+  await local.setVault(vault);
+  await local.setKey(remember ? key : null);
+  if ((await local.getMode()) !== "drive") await local.setMode("local");
+  if (remote) {
+    const drive = await local.getDrive();
+    await local.setDrive({ ...drive, vaultFileId: await remote.writeVault(vault) });
+  }
+  dek = key;
+  await seedFirstNotebook();
+  set({ newRecovery: recovery, phase: "showRecovery" });
+}
+
+export async function finishRecovery() {
+  set({ newRecovery: undefined });
+  await openWithKey(dek!);
+}
+
+export const chooseLocal = () => set({ phase: "create" });
+export const startOver = () => set({ phase: "welcome", pendingVault: undefined });
+
+export async function lockNow() {
+  await local.setKey(null);
+  dek = null;
+  stopSyncLoop();
+  set({ recs: new Map(), phase: "locked" });
+}
+
+/* ---------------- Google Drive ---------------- */
+
+/** Called from a button: signs in, finds the Folio folder, and links this device to it. */
+export async function connectDrive() {
+  const prev = await local.getDrive();
+  await signInGoogle(prev.email);
+  const folderId = await findOrCreateFolder();
+  const email = (await accountEmail()) ?? prev.email;
+  remote = new DriveRemote(folderId);
+  const found = await remote.readVault();
+  const mine = await local.getVault();
+  await local.setMode("drive");
+  await local.setDrive({ ...prev, folderId, email, vaultFileId: found?.fileId ?? prev.vaultFileId });
+  set({ sync: { status: "idle", email } });
+
+  if (found && (!mine || mine.vaultId !== found.vault.vaultId)) {
+    // Notes already exist in Drive (another device). Unlock them with the passphrase.
+    set({ pendingVault: found.vault, phase: "remoteUnlock" });
+    return;
+  }
+  if (!found && mine) await local.setDrive({ ...(await local.getDrive()), vaultFileId: await remote.writeVault(mine) });
+  if (!mine) { set({ phase: "create" }); return; }
+  if (s.phase === "ready") await syncNow();
+}
+
+/** Re-sign in after the 1-hour Google session runs out. Needs a click. */
+export async function reconnect() {
+  const d = await local.getDrive();
+  try {
+    await signInGoogle(d.email);
+    set({ sync: { ...s.sync, status: "idle", message: undefined } });
+    await syncNow();
+  } catch (e) {
+    set({ sync: { ...s.sync, status: "auth", message: (e as Error).message } });
+  }
+}
+
+/** This device had its own notes before joining an existing Drive vault: re-lock them with that vault's key. */
+async function adoptRemoteVault(vault: Vault, key: CryptoKey) {
+  const old = dek;
+  const mine = await local.all();
+  const moved: LocalRec[] = [];
+  if (old) {
+    for (const r of mine) {
+      try {
+        const data = await decryptJson<RecordData>(old, r.env);
+        moved.push({ ...r, env: await encryptJson(key, data), dirty: true, remoteId: undefined, remoteModified: undefined });
+      } catch { /* skip */ }
+    }
+  }
+  if (!old && mine.length) await local.clear(); // locked notes from an unknown old vault cannot be read: start clean
+  await local.setVault(vault);
+  if (moved.length) await local.putMany(moved);
+  await local.setMode("drive");
+  set({ pendingVault: undefined });
+}
+
+let timer: number | undefined;
+let running: Promise<void> | null = null;
+let debounce: number | undefined;
+
+function startSyncLoop() {
+  stopSyncLoop();
+  timer = window.setInterval(() => { if (document.visibilityState === "visible") void syncNow(); }, 20_000);
+  void syncNow();
+}
+function stopSyncLoop() { if (timer) clearInterval(timer); timer = undefined; }
+window.addEventListener("focus", () => { if (s.phase === "ready") void syncNow(); });
+window.addEventListener("online", () => { if (s.phase === "ready") void syncNow(); });
+
+function scheduleSync() {
+  clearTimeout(debounce);
+  debounce = window.setTimeout(() => void syncNow(), 1500);
+}
+
+export async function syncNow(): Promise<void> {
+  if (running) return running;
+  running = (async () => {
+    if ((await local.getMode()) !== "drive" || !dek) { set({ sync: { status: "local" } }); return; }
+    const drive = await local.getDrive();
+    if (!drive.folderId) return;
+    remote ??= new DriveRemote(drive.folderId);
+    if (!navigator.onLine) return set({ sync: { ...s.sync, status: "offline" } });
+    if (!hasToken()) return set({ sync: { ...s.sync, status: "auth", email: drive.email } });
+    set({ sync: { ...s.sync, status: "syncing", email: drive.email } });
+    try {
+      const losers: LocalRec[] = [];
+      const res = await syncOnce(remote, local, drive.cursor, (l) => losers.push(l));
+      await local.setDrive({ ...(await local.getDrive()), cursor: res.cursor });
+      for (const l of losers) await keepLoser(l);
+      if (res.pulled.length) await reload(res.pulled);
+      set({ sync: { status: "idle", email: drive.email, last: Date.now() } });
+    } catch (e) {
+      if (e instanceof AuthNeeded) set({ sync: { ...s.sync, status: "auth" } });
+      else set({ sync: { ...s.sync, status: navigator.onLine ? "error" : "offline", message: (e as Error).message } });
+    }
+  })().finally(() => { running = null; });
+  return running;
+}
+
+async function keepLoser(l: LocalRec) {
+  try {
+    const data = await decryptJson<RecordData>(dek!, l.env);
+    await write(newId(), { type: "history", of: l.id, at: l.updatedAt, device: l.device, data }, false);
+  } catch { /* skip */ }
+}
+
+async function reload(ids: string[]) {
+  const recs = new Map(s.recs);
+  for (const id of ids) {
+    const r = await local.get(id);
+    if (!r) continue;
+    try { recs.set(id, { id, updatedAt: r.updatedAt, device: r.device, data: await decryptJson<RecordData>(dek!, r.env) }); } catch { /* skip */ }
+  }
+  set({ recs });
+  if (ids.includes(STATE_ID) && !navigatedSinceLaunch) restoreLastOpened();
+  fixNav();
+}
+
+/* ---------------- writing ---------------- */
+
+async function write(id: string, data: RecordData, sync = true) {
+  const prev = s.recs.get(id);
+  const updatedAt = Math.max(Date.now(), (prev?.updatedAt ?? 0) + 1);
+  const rec: Rec = { id, updatedAt, device: DEVICE, data };
+  const recs = new Map(s.recs).set(id, rec);
+  set({ recs });
+  const old = await local.get(id);
+  await local.put({ id, updatedAt, device: DEVICE, env: await encryptJson(dek!, data), dirty: true, remoteId: old?.remoteId, remoteModified: old?.remoteModified });
+  if (sync) scheduleSync();
+}
+
+/* ---------------- reading helpers ---------------- */
+
+export interface ItemRow extends Item { id: string }
+
+export function items(state = s): ItemRow[] {
+  const out: ItemRow[] = [];
+  for (const r of state.recs.values()) if (r.data.type === "item") out.push({ id: r.id, ...r.data.item });
+  return out;
+}
+export function getItem(id: string | null, state = s): ItemRow | undefined {
+  if (!id) return undefined;
+  const r = state.recs.get(id);
+  return r && r.data.type === "item" ? { id, ...r.data.item } : undefined;
+}
+/** Hidden when it, or anything above it, is in the trash. */
+export function isAlive(id: string, state = s): boolean {
+  let cur = getItem(id, state);
+  for (let i = 0; cur && i < 50; i++) {
+    if (cur.trashedAt) return false;
+    if (!cur.parentId) return true;
+    cur = getItem(cur.parentId, state);
+  }
+  return !!cur;
+}
+export function children(parentId: string | null, kind: ItemKind, state = s) {
+  return items(state).filter((i) => i.parentId === parentId && i.kind === kind && !i.trashedAt).sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
+}
+export function sharedState(state = s): SharedState {
+  const r = state.recs.get(STATE_ID);
+  return r && r.data.type === "state" ? r.data.state : { lastOpened: null, recent: [] };
+}
+export function pageText(pageId: string, state = s) {
+  const r = state.recs.get(contentId(pageId));
+  return r && r.data.type === "content" ? r.data.content.text : "";
+}
+/** The section a page lives in (sub-pages live under a page). */
+export function sectionOf(page: ItemRow | undefined, state = s): ItemRow | undefined {
+  if (!page) return undefined;
+  if (page.kind === "section") return page;
+  const parent = getItem(page.parentId, state);
+  return parent?.kind === "page" ? getItem(parent.parentId, state) : parent;
+}
+export function path(id: string | null, state = s): ItemRow[] {
+  const out: ItemRow[] = [];
+  let cur = getItem(id, state);
+  for (let i = 0; cur && i < 50; i++) { out.unshift(cur); cur = getItem(cur.parentId, state); }
+  return out;
+}
+
+/* ---------------- actions ---------------- */
+
+const nextOrder = (parentId: string | null, kind: ItemKind) => {
+  const sib = children(parentId, kind);
+  return sib.length ? sib[sib.length - 1].order + 1 : 1;
+};
+
+export async function createItem(kind: ItemKind, parentId: string | null, title: string, extra: Partial<Item> = {}) {
+  const id = newId();
+  const item: Item = { kind, parentId, title, order: nextOrder(parentId, kind), createdAt: Date.now(), ...extra };
+  await write(id, { type: "item", item });
+  return id;
+}
+
+export async function updateItem(id: string, patch: Partial<Item>) {
+  const cur = getItem(id);
+  if (!cur) return;
+  const { id: _omit, ...item } = { ...cur, ...patch };
+  void _omit;
+  await write(id, { type: "item", item });
+}
+
+export const trashItem = (id: string) => updateItem(id, { trashedAt: Date.now() });
+export const restoreItem = (id: string) => updateItem(id, { trashedAt: null });
+
+export async function setPageText(pageId: string, text: string) {
+  const content: Content = { text };
+  await write(contentId(pageId), { type: "content", content });
+}
+
+async function seedFirstNotebook() {
+  // Records written before the app opens: build them directly.
+  const nb = newId(), sec = newId(), pg = newId(), now = Date.now();
+  const recs: [string, RecordData][] = [
+    [nb, { type: "item", item: { kind: "notebook", parentId: null, title: "My notebook", color: "#2F5BEA", order: 1, createdAt: now } }],
+    [sec, { type: "item", item: { kind: "section", parentId: nb, title: "Notes", color: "0", order: 1, createdAt: now } }],
+    [pg, { type: "item", item: { kind: "page", parentId: sec, title: "Welcome to Folio", layout: "flowing", order: 1, createdAt: now } }],
+    [contentId(pg), { type: "content", content: { text: "This is your first page. Notebooks are on the left, sections are the colored tabs, and pages are on the right.\n\nPin or hide either side panel with the buttons at its top, or press Ctrl+\\ for the left one and Ctrl+] for the right one." } }],
+    [STATE_ID, { type: "state", state: { lastOpened: { pageId: pg, at: now }, recent: [{ pageId: pg, at: now }] } }]
+  ];
+  for (const [id, data] of recs) {
+    await local.put({ id, updatedAt: now, device: DEVICE, env: await encryptJson(dek!, data), dirty: true });
+  }
+}
+
+/* ---------------- navigation ---------------- */
+
+export function openPage(pageId: string, byUser = true) {
+  const page = getItem(pageId);
+  if (!page || page.kind !== "page") return;
+  const sec = sectionOf(page);
+  set({ nav: { pageId, sectionId: sec?.id ?? null, notebookId: sec?.parentId ?? null } });
+  if (byUser) {
+    navigatedSinceLaunch = true;
+    const st = sharedState();
+    if (st.lastOpened?.pageId === pageId) return;
+    const now = Date.now();
+    const recent = [{ pageId, at: now }, ...st.recent.filter((r) => r.pageId !== pageId)].slice(0, 10);
+    void write(STATE_ID, { type: "state", state: { lastOpened: { pageId, at: now }, recent } });
+  }
+}
+
+export function openSection(sectionId: string, byUser = true) {
+  const sec = getItem(sectionId);
+  if (!sec) return;
+  if (byUser) navigatedSinceLaunch = true;
+  const first = children(sectionId, "page")[0];
+  if (first) return openPage(first.id, byUser);
+  set({ nav: { notebookId: sec.parentId, sectionId, pageId: null } });
+}
+
+export function openNotebook(notebookId: string) {
+  navigatedSinceLaunch = true;
+  const recent = sharedState().recent.find((r) => { const p = getItem(r.pageId); return p && isAlive(p.id) && sectionOf(p)?.parentId === notebookId; });
+  if (recent) return openPage(recent.pageId);
+  const first = children(notebookId, "section")[0];
+  if (first) return openSection(first.id);
+  set({ nav: { notebookId, sectionId: null, pageId: null } });
+}
+
+function restoreLastOpened() {
+  const last = sharedState().lastOpened;
+  const target = last && isAlive(last.pageId) ? last.pageId : sharedState().recent.find((r) => isAlive(r.pageId))?.pageId;
+  if (target) return openPage(target, false);
+  fixNav();
+}
+
+/** After deletes or remote changes, make sure navigation still points at something that exists. */
+export function fixNav() {
+  const { notebookId, sectionId, pageId } = s.nav;
+  if (pageId && isAlive(pageId)) return;
+  if (sectionId && isAlive(sectionId)) { const p = children(sectionId, "page")[0]; return set({ nav: { notebookId, sectionId, pageId: p?.id ?? null } }); }
+  if (notebookId && isAlive(notebookId)) { const sec = children(notebookId, "section")[0]; if (sec) return openSection(sec.id, false); return set({ nav: { notebookId, sectionId: null, pageId: null } }); }
+  const nb = children(null, "notebook")[0];
+  if (nb) { const sec = children(nb.id, "section")[0]; if (sec) return openSection(sec.id, false); return set({ nav: { notebookId: nb.id, sectionId: null, pageId: null } }); }
+  set({ nav: { notebookId: null, sectionId: null, pageId: null } });
+}

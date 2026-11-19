@@ -1,0 +1,30 @@
+import type { ReactNode } from "react";
+
+const I = ({ children, size = 16, fill = "none" }: { children: ReactNode; size?: number; fill?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+
+export const Icon = {
+  pin: (on = false) => <I fill={on ? "currentColor" : "none"}><path d="M9 4h6l-1 6 4 4H6l4-4z" /><path d="M12 14v6" fill="none" /></I>,
+  panelLeft: () => <I><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></I>,
+  panelRight: () => <I><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16" /></I>,
+  plus: () => <I><path d="M12 5v14M5 12h14" /></I>,
+  more: () => <I fill="currentColor"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></I>,
+  page: () => <I><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5" /></I>,
+  menu: () => <I size={20}><path d="M4 7h16M4 12h16M4 17h16" /></I>,
+  gear: () => <I><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></I>,
+  close: () => <I><path d="M6 6l12 12M18 6 6 18" /></I>,
+  lock: () => <I><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></I>,
+  cloud: () => <I><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5z" /></I>,
+  home: () => <I><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" /></I>
+};
+
+export const Caret = ({ open }: { open: boolean }) => (
+  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} aria-hidden="true" style={{ transform: open ? "rotate(90deg)" : "none", transition: "transform .15s" }}>
+    <path d="m9 6 6 6-6 6" />
+  </svg>
+);
+
+export const Logo = ({ size = 22 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2F5BEA" /><rect x="16" y="14" width="30" height="36" rx="4" fill="#fff" /><rect x="16" y="14" width="6" height="36" rx="2" fill="#C9D5FA" /><rect x="27" y="23" width="14" height="3" rx="1.5" fill="#2F5BEA" /><rect x="27" y="30" width="11" height="3" rx="1.5" fill="#9DB1F0" /></svg>
+);
