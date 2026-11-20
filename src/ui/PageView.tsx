@@ -7,6 +7,7 @@ import { Highlight } from "@tiptap/extension-highlight";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { Placeholder } from "@tiptap/extensions";
+import { TableKit } from "@tiptap/extension-table";
 import { useApp, getItem, pageDoc, setPageDoc, updateItem } from "../lib/store";
 import type { DocJSON } from "../lib/model";
 import { usePrefs } from "../lib/prefs";
@@ -25,6 +26,7 @@ const extensions = [
   Details.configure({ persist: true, HTMLAttributes: { class: "toggle" } }),
   DetailsSummary,
   DetailsContent,
+  TableKit.configure({ table: { resizable: true, cellMinWidth: 80 } }),
   FoldHeadings,
   Placeholder.configure({
     placeholder: ({ node }) => (node.type.name === "heading" ? "Heading" : node.type.name === "detailsSummary" ? "Toggle title" : "Start writing, or type # for a heading, - for a list, [ ] for a checklist"),

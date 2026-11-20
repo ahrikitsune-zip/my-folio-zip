@@ -2,7 +2,7 @@
 // buttons that don't fit move into the "…" menu. On a phone it sits above the keyboard.
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
-import { openDialog, openMenuAt, type MenuItem } from "../overlays";
+import { confirmBox, openDialog, openMenuAt, type MenuItem } from "../overlays";
 import { ColorPicker } from "../ColorPicker";
 
 const S = ({ children }: { children: ReactNode }) => (
@@ -46,6 +46,21 @@ function blockMenu(editor: Editor): MenuItem[] {
   ];
 }
 
+function tableMenu(editor: Editor): MenuItem[] {
+  const c = () => editor.chain().focus();
+  return [
+    { label: "Add row above", onSelect: () => c().addRowBefore().run() },
+    { label: "Add row below", onSelect: () => c().addRowAfter().run() },
+    { label: "Add column left", onSelect: () => c().addColumnBefore().run() },
+    { label: "Add column right", onSelect: () => c().addColumnAfter().run() },
+    { label: "Header row on/off", separatorBefore: true, onSelect: () => c().toggleHeaderRow().run() },
+    { label: "Merge or split cells", onSelect: () => c().mergeOrSplit().run() },
+    { label: "Delete row", separatorBefore: true, danger: true, onSelect: () => c().deleteRow().run() },
+    { label: "Delete column", danger: true, onSelect: () => c().deleteColumn().run() },
+    { label: "Delete table…", danger: true, onSelect: async () => { if (await confirmBox("Delete this table?", "The whole table and everything in it will be removed. You can undo with Ctrl+Z.")) c().deleteTable().run(); } }
+  ];
+}
+
 const TOOLS: Tool[] = [
   { id: "block", label: "Text style (heading or normal text)", icon: <span className="tb-txt">H</span>, run: (e, a) => openMenuAt(a, blockMenu(e)), active: (e) => e.isActive("heading") },
   { id: "bold", label: "Bold (Ctrl+B)", icon: <span className="tb-txt b">B</span>, run: (e) => e.chain().focus().toggleBold().run(), active: (e) => e.isActive("bold"), sepBefore: true },
@@ -60,6 +75,8 @@ const TOOLS: Tool[] = [
   { id: "toggle", label: "Toggle block", icon: <S><path d="m4 5 3 3-3 3" /><path d="M10 8h10" /><path d="M10 14h8M10 19h8" /></S>, run: (e) => e.chain().focus().setDetails().updateAttributes("details", { open: true }).run(), active: (e) => e.isActive("details") },
   { id: "outdent", label: "Outdent (Shift+Tab)", icon: <S><path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3" /></S>, run: (e) => { e.chain().focus().liftListItem(e.isActive("taskItem") ? "taskItem" : "listItem").run(); }, can: (e) => e.isActive("listItem") || e.isActive("taskItem") },
   { id: "indent", label: "Indent (Tab)", icon: <S><path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3" /></S>, run: (e) => { e.chain().focus().sinkListItem(e.isActive("taskItem") ? "taskItem" : "listItem").run(); }, can: (e) => e.isActive("listItem") || e.isActive("taskItem") },
+  { id: "table", label: "Table", icon: <S><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M3 15h18M10 4v16" /></S>,
+    run: (e, a) => (e.isActive("table") ? openMenuAt(a, tableMenu(e)) : e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()), active: (e) => e.isActive("table") },
   { id: "quote", label: "Quote", icon: <S><path d="M7 7h4v4c0 3-2 5-4 5M14 7h4v4c0 3-2 5-4 5" /></S>, run: (e) => e.chain().focus().toggleBlockquote().run(), active: (e) => e.isActive("blockquote") },
   { id: "code", label: "Inline code", icon: <span className="tb-txt mono">&lt;/&gt;</span>, run: (e) => e.chain().focus().toggleCode().run(), active: (e) => e.isActive("code"), sepBefore: true },
   { id: "codeblock", label: "Code block", icon: <S><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m9 10-2 2 2 2M15 10l2 2-2 2" /></S>, run: (e) => e.chain().focus().toggleCodeBlock().run(), active: (e) => e.isActive("codeBlock") }

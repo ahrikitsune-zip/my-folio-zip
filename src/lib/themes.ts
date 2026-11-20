@@ -36,6 +36,10 @@ export const THEMES: Theme[] = [
     light: { bg: "#F6F3ED", pane: "#EEEAE3", line: "#DFD9CF", fg: "#3A3A40", accent: "#557C96" },
     dark: { ...NIGHT, accent: "#CCE6F0" },
     sections: { light: ["#BFDDEA", "#EFC7C6", "#D6CDEB", "#D3EBC6"], dark: ["#CCE6F0", "#EFC7C6", "#DAD3ED", "#DFF0D4"] } },
+  { id: "lilac-dusk", name: "Lilac dusk",
+    light: { bg: "#F7F5FB", pane: "#ECE8F5", line: "#DCD6EA", fg: "#3B3552", accent: "#7458AE" },
+    dark: { ...NIGHT, bg: "#1D1B27", pane: "#24212F", line: "#352F45", accent: "#C9B8F2" },
+    sections: { light: ["#C9B8F2", "#A7DCC8", "#F5B8C9", "#A8C4EC"], dark: ["#D3C5F5", "#A7DCC8", "#F5B8C9", "#B5CDF0"] } },
   { id: "cloud-night", name: "Cloud & night",
     light: { bg: "#F5F6F8", pane: "#EAECF1", line: "#DADDE5", fg: "#2F3240", accent: "#3F6FB0" }, dark: NIGHT,
     sections: { light: ["#A8C8F0", "#E6DCBC", "#F4B6C2", "#B8DFC4"], dark: ["#A8C8F0", "#E6DCBC", "#F4B6C2", "#B8DFC4"] } }
@@ -69,9 +73,10 @@ export function themeVars(t: Theme, dark: boolean, darkPage: boolean): Record<st
     "--accent": k.accent, "--accent-fg": dark ? k.bg : "#FFFFFF", "--accent-soft": rgba(k.accent, dark ? 0.15 : 0.13), "--accent-ink": H(accentInk),
     "--danger": dark ? "#F08A9C" : "#A3364F", "--danger-soft": dark ? "rgba(240,138,156,.14)" : "rgba(163,54,79,.1)",
     "--logo": t.light.accent,
-    "--page-bg": "#FFFFFF", "--page-fg": dark ? "#2B2B33" : k.fg, "--page-muted": dark ? "#6B6B73" : H(muted)
+    "--page-bg": "#FFFFFF", "--page-fg": dark ? "#2B2B33" : k.fg, "--page-muted": dark ? "#6B6B73" : H(muted),
+    "--page-line": dark ? "#E2E2E6" : k.line
   };
-  if (dark && darkPage) Object.assign(vars, { "--page-bg": H(mix(hexToRgb(dn.pane)!, hexToRgb(dn.fg)!, 0.04)), "--page-fg": dn.fg, "--page-muted": H(mix(hexToRgb(dn.fg)!, hexToRgb(dn.pane)!, 0.35)) });
+  if (dark && darkPage) Object.assign(vars, { "--page-bg": H(mix(hexToRgb(dn.pane)!, hexToRgb(dn.fg)!, 0.04)), "--page-fg": dn.fg, "--page-muted": H(mix(hexToRgb(dn.fg)!, hexToRgb(dn.pane)!, 0.35)), "--page-line": dn.line });
   return vars;
 }
 
