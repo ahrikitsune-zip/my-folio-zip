@@ -206,3 +206,24 @@ svg { flex: none; display: block; }
   .row-item .more { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- color picker ---------- */
+.modal.picker { width: min(340px, 100%); }
+.cp { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.cp-sv { position: relative; height: 150px; border-radius: 8px; cursor: crosshair; touch-action: none; }
+.cp-hue { position: relative; height: 14px; border-radius: 7px; cursor: pointer; touch-action: none;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.cp-knob { position: absolute; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.45); transform: translate(-50%, -50%); pointer-events: none; }
+.cp-row { display: flex; gap: 6px; align-items: flex-end; }
+.cp-prev { width: 34px; height: 34px; border-radius: 8px; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.cp-f { display: flex; flex-direction: column; gap: 2px; font-size: 10px; font-weight: 600; color: var(--faint); flex: 1; min-width: 0; }
+.cp-f.hex { flex: 1.9; }
+.modal .cp-f input { min-height: 34px; padding: 5px 6px; font: 12.5px ui-monospace, monospace; border-radius: 6px; }
+.cp-h { display: flex; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+.cp-link { font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--accent); padding: 2px 6px; }
+.cp-sw { display: flex; flex-wrap: wrap; gap: 5px; }
+.cp-sw button { position: relative; width: 25px; height: 25px; border-radius: 7px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); }
+.cp-sw button.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--fg); }
+.cp-sw button:hover { transform: scale(1.08); }
+.cp-x { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: 12px; line-height: 16px; text-align: center; }
+.cp-empty { font-size: 12px; color: var(--faint); }

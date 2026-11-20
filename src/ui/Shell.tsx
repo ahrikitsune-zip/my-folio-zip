@@ -1,7 +1,7 @@
 // The main layout: sidebar · breadcrumb + section tabs + page · pages panel.
 import { useEffect, useState } from "react";
 import { useApp, children, getItem, openSection, path, updateItem, type ItemRow } from "../lib/store";
-import { SECTION_COLORS } from "../lib/model";
+import { sectionPalette, solid } from "../lib/color";
 import { setPrefs, usePrefs, getPrefs, type PanelMode } from "../lib/prefs";
 import { Sidebar, deleteItem, newSection, notebookMenu } from "./Sidebar";
 import { PagesPanel } from "./Pages";
@@ -23,7 +23,7 @@ const useNarrow = () => {
 
 function sectionMenu(sec: ItemRow): MenuItem[] {
   return [
-    { label: "Rename or recolor…", onSelect: async () => { const r = await ask("Section", sec.title, "Save", SECTION_COLORS.map((_, i) => String(i)), sec.color); if (r) await updateItem(sec.id, { title: r.text, color: r.color }); } },
+    { label: "Rename or change color…", onSelect: async () => { const r = await ask("Section", sec.title, "Save", solid(sec.color)); if (r) await updateItem(sec.id, { title: r.text, color: r.color }); } },
     { label: "Delete", danger: true, separatorBefore: true, onSelect: () => void deleteItem(sec) }
   ];
 }
@@ -34,7 +34,7 @@ function Tabs({ notebookId }: { notebookId: string }) {
   return (
     <div className="tabs" role="tablist" aria-label="Sections">
       {secs.map((sec) => {
-        const c = SECTION_COLORS[Number(sec.color ?? 0) % SECTION_COLORS.length] ?? SECTION_COLORS[0];
+        const c = sectionPalette(sec.color);
         const on = app.nav.sectionId === sec.id;
         return (
           <button key={sec.id} role="tab" aria-selected={on} className={`tab${on ? " on" : ""}`}

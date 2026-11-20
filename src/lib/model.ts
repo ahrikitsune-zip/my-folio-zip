@@ -23,6 +23,8 @@ export interface Content { text: string }
 export interface SharedState {
   lastOpened: { pageId: string; at: number } | null;
   recent: { pageId: string; at: number }[];
+  /** Colors saved in the color picker, shared by every device. */
+  swatches?: string[];
 }
 
 export type RecordData =

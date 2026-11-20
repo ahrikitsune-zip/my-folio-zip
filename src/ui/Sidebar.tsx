@@ -6,7 +6,7 @@ import { Caret, Icon, Logo } from "./icons";
 import { ask, confirmBox, openMenu, openMenuAt, showToast, type MenuItem } from "./overlays";
 
 export async function newNotebook(parentId: string | null) {
-  const r = await ask(parentId ? "New notebook inside" : "New notebook", "", "Create", NOTEBOOK_COLORS, NOTEBOOK_COLORS[0]);
+  const r = await ask(parentId ? "New notebook inside" : "New notebook", "", "Create", NOTEBOOK_COLORS[0]);
   if (!r) return;
   const id = await createItem("notebook", parentId, r.text, { color: r.color });
   const sec = await createItem("section", id, "Notes", { color: "0" });
@@ -19,7 +19,7 @@ export const focusTitle = () => setTimeout(() => (document.querySelector(".page-
 
 export async function newSection(notebookId: string) {
   const used = children(notebookId, "section").length;
-  const r = await ask("New section", "", "Create", SECTION_COLORS.map((_, i) => String(i)), String(used % SECTION_COLORS.length));
+  const r = await ask("New section", "", "Create", SECTION_COLORS[used % SECTION_COLORS.length].bar);
   if (!r) return;
   const sec = await createItem("section", notebookId, r.text, { color: r.color });
   const pg = await createItem("page", sec, "", { layout: "flowing" });
@@ -39,7 +39,7 @@ export function notebookMenu(nb: ItemRow): MenuItem[] {
   return [
     { label: "New section", onSelect: () => void newSection(nb.id) },
     { label: "New notebook inside", onSelect: () => void newNotebook(nb.id) },
-    { label: "Rename…", separatorBefore: true, onSelect: async () => { const r = await ask("Rename notebook", nb.title, "Save", NOTEBOOK_COLORS, nb.color); if (r) await updateItem(nb.id, { title: r.text, color: r.color }); } },
+    { label: "Rename or change color…", separatorBefore: true, onSelect: async () => { const r = await ask("Notebook", nb.title, "Save", nb.color || NOTEBOOK_COLORS[0]); if (r) await updateItem(nb.id, { title: r.text, color: r.color }); } },
     { label: nb.pinned ? "Unpin" : "Pin", onSelect: () => void updateItem(nb.id, { pinned: !nb.pinned }) },
     { label: "Delete", danger: true, separatorBefore: true, onSelect: () => void deleteItem(nb) }
   ];

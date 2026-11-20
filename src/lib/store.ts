@@ -312,6 +312,10 @@ export async function updateItem(id: string, patch: Partial<Item>) {
 export const trashItem = (id: string) => updateItem(id, { trashedAt: Date.now() });
 export const restoreItem = (id: string) => updateItem(id, { trashedAt: null });
 
+export async function saveSwatches(swatches: string[]) {
+  await write(STATE_ID, { type: "state", state: { ...sharedState(), swatches } });
+}
+
 export async function setPageText(pageId: string, text: string) {
   const content: Content = { text };
   await write(contentId(pageId), { type: "content", content });
@@ -345,7 +349,7 @@ export function openPage(pageId: string, byUser = true) {
     if (st.lastOpened?.pageId === pageId) return;
     const now = Date.now();
     const recent = [{ pageId, at: now }, ...st.recent.filter((r) => r.pageId !== pageId)].slice(0, 10);
-    void write(STATE_ID, { type: "state", state: { lastOpened: { pageId, at: now }, recent } });
+    void write(STATE_ID, { type: "state", state: { ...st, lastOpened: { pageId, at: now }, recent } });
   }
 }
 

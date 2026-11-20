@@ -1,11 +1,11 @@
 // Small shared overlays: right-click menus, a name prompt, a confirm, and toasts.
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { SECTION_COLORS } from "../lib/model";
+import { ColorPicker } from "./ColorPicker";
 
 export interface MenuItem { label: string; onSelect: () => void; danger?: boolean; hint?: string; separatorBefore?: boolean }
 type Overlay =
   | { kind: "menu"; x: number; y: number; items: MenuItem[] }
-  | { kind: "prompt"; title: string; value: string; confirm: string; colors?: string[]; color?: string; resolve: (v: { text: string; color?: string } | null) => void }
+  | { kind: "prompt"; title: string; value: string; confirm: string; color?: string; resolve: (v: { text: string; color?: string } | null) => void }
   | { kind: "confirm"; title: string; body: string; confirm: string; resolve: (ok: boolean) => void };
 
 let overlay: Overlay | null = null;
@@ -24,8 +24,9 @@ export function openMenuAt(el: HTMLElement, items: MenuItem[]) {
   const r = el.getBoundingClientRect();
   openMenu({ clientX: r.left, clientY: r.bottom + 4 }, items);
 }
-export function ask(title: string, value = "", confirm = "Save", colors?: string[], color?: string) {
-  return new Promise<{ text: string; color?: string } | null>((resolve) => { overlay = { kind: "prompt", title, value, confirm, colors, color, resolve }; emit(); });
+/** A name prompt; pass a color to also show the color picker (the result then carries the picked hex). */
+export function ask(title: string, value = "", confirm = "Save", color?: string) {
+  return new Promise<{ text: string; color?: string } | null>((resolve) => { overlay = { kind: "prompt", title, value, confirm, color, resolve }; emit(); });
 }
 export function confirmBox(title: string, body: string, confirm = "Delete") {
   return new Promise<boolean>((resolve) => { overlay = { kind: "confirm", title, body, confirm, resolve }; emit(); });
@@ -92,7 +93,7 @@ function Menu({ ov }: { ov: Extract<Overlay, { kind: "menu" }> }) {
   );
 }
 
-function Modal({ children, onClose, label }: { children: ReactNode; onClose: () => void; label: string }) {
+function Modal({ children, onClose, label, wide }: { children: ReactNode; onClose: () => void; label: string; wide?: boolean }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     addEventListener("keydown", k);
@@ -100,7 +101,7 @@ function Modal({ children, onClose, label }: { children: ReactNode; onClose: () 
   }, [onClose]);
   return (
     <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={label}>{children}</div>
+      <div className={`modal${wide ? " picker" : ""}`} role="dialog" aria-modal="true" aria-label={label}>{children}</div>
     </div>
   );
 }
@@ -110,17 +111,11 @@ function Prompt({ ov }: { ov: Extract<Overlay, { kind: "prompt" }> }) {
   const [color, setColor] = useState(ov.color);
   const done = (v: { text: string; color?: string } | null) => { close(); ov.resolve(v); };
   return (
-    <Modal label={ov.title} onClose={() => done(null)}>
+    <Modal label={ov.title} onClose={() => done(null)} wide={ov.color !== undefined}>
       <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) done({ text: text.trim(), color }); }}>
         <h3>{ov.title}</h3>
         <input autoFocus value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} aria-label="Name" />
-        {ov.colors && (
-          <div className="swatches" role="radiogroup" aria-label="Color">
-            {ov.colors.map((c) => (
-              <button type="button" key={c} role="radio" aria-checked={color === c} aria-label={`Color ${c}`} className={color === c ? "on" : ""} style={{ background: swatchColor(c) }} onClick={() => setColor(c)} />
-            ))}
-          </div>
-        )}
+        {ov.color !== undefined && <ColorPicker value={ov.color} onChange={setColor} />}
         <div className="row end">
           <button type="button" className="btn" onClick={() => done(null)}>Cancel</button>
           <button type="submit" className="btn primary" disabled={!text.trim()}>{ov.confirm}</button>
@@ -143,6 +138,3 @@ function Confirm({ ov }: { ov: Extract<Overlay, { kind: "confirm" }> }) {
     </Modal>
   );
 }
-
-// Section colors are stored as an index into SECTION_COLORS; notebook colors as hex.
-export const swatchColor = (c: string) => (/^\d+$/.test(c) ? SECTION_COLORS[+c]?.bar ?? "#999" : c);
