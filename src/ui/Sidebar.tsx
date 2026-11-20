@@ -1,6 +1,7 @@
 // Left panel: Pinned, Recent, and the notebook tree (notebooks inside notebooks).
 import { useApp, children, createItem, getItem, isAlive, items, openNotebook, openPage, path, reconnect, sharedState, trashItem, restoreItem, updateItem, type ItemRow } from "../lib/store";
-import { NOTEBOOK_COLORS, SECTION_COLORS } from "../lib/model";
+import { NOTEBOOK_COLORS } from "../lib/model";
+import { SECTION_PRESETS } from "../lib/color";
 import { getPrefs, setPrefs, usePrefs, type PanelMode } from "../lib/prefs";
 import { Caret, Icon, Logo } from "./icons";
 import { ask, confirmBox, openMenu, openMenuAt, showToast, type MenuItem } from "./overlays";
@@ -19,7 +20,7 @@ export const focusTitle = () => setTimeout(() => (document.querySelector(".page-
 
 export async function newSection(notebookId: string) {
   const used = children(notebookId, "section").length;
-  const r = await ask("New section", "", "Create", SECTION_COLORS[used % SECTION_COLORS.length].bar);
+  const r = await ask("New section", "", "Create", SECTION_PRESETS[used % SECTION_PRESETS.length]);
   if (!r) return;
   const sec = await createItem("section", notebookId, r.text, { color: r.color });
   const pg = await createItem("page", sec, "", { layout: "flowing" });
@@ -97,7 +98,7 @@ export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onN
                 <Caret open={open} />
               </button>
               <button className="lbl" onClick={() => go(() => openNotebook(nb.id))}>
-                <span className="nb-dot" style={{ background: nb.color || "#2F5BEA" }} />
+                <span className="nb-dot" style={{ background: nb.color || NOTEBOOK_COLORS[0] }} />
                 <span className="txt">{nb.title}</span>
               </button>
               <button className="ibtn more" aria-label={`More for ${nb.title}`} onClick={(e) => openMenuAt(e.currentTarget, notebookMenu(nb))}>{Icon.more()}</button>
@@ -125,7 +126,7 @@ export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onN
             {pinnedItems.map((p) => (
               <div key={p.id} className={`row-item${app.nav.pageId === p.id || app.nav.notebookId === p.id ? " on" : ""}`}>
                 <button className="lbl" onClick={() => go(() => (p.kind === "page" ? openPage(p.id) : openNotebook(p.id)))}>
-                  {p.kind === "page" ? <span className="pg-ic">{Icon.page()}</span> : <span className="nb-dot" style={{ background: p.color || "#2F5BEA" }} />}
+                  {p.kind === "page" ? <span className="pg-ic">{Icon.page()}</span> : <span className="nb-dot" style={{ background: p.color || NOTEBOOK_COLORS[0] }} />}
                   <span className="txt">{p.title || "Untitled page"}</span>
                 </button>
               </div>

@@ -12,8 +12,8 @@ export default defineConfig({
         name: "Folio",
         short_name: "Folio",
         description: "Notebooks, sections and pages, synced and encrypted.",
-        theme_color: "#2F5BEA",
-        background_color: "#F4F4F2",
+        theme_color: "#B4637A",
+        background_color: "#FAF4ED",
         display: "standalone",
         start_url: "/",
         icons: [

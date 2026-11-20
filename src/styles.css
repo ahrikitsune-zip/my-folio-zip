@@ -1,24 +1,25 @@
+/* Light: Rosé dawn around the page. Dark: Rosé night. The note page stays white in both
+   unless "dark note page" is turned on in Settings. */
 :root {
-  --bg: #F4F4F2; --pane: #F4F4F2; --surface: #FFFFFF; --fg: #1C1C1E; --muted: #5E5E63; --faint: #8A8A90;
-  --line: #E2E2DF; --line-soft: #ECECE9; --hover: rgba(28,28,30,.06);
-  --accent: #2F5BEA; --accent-fg: #FFFFFF; --accent-soft: #E3E9FB; --accent-ink: #1E3FB0;
-  --danger: #B4233F; --danger-soft: #FBE7EB;
-  --page-bg: #FFFFFF; --page-fg: #1C1C1E; --page-muted: #6B6B70;
-  --shadow: 0 12px 32px rgba(28,28,30,.16), 0 2px 6px rgba(28,28,30,.06);
+  --bg: #FAF4ED; --pane: #F2E9E1; --surface: #FFFAF3; --fg: #575279; --muted: #635F7D; --faint: #8A86A0;
+  --line: #DFDAD9; --line-soft: #E9E2DC; --hover: rgba(87,82,121,.07);
+  --accent: #B4637A; --accent-fg: #FFFAF3; --accent-soft: rgba(180,99,122,.13); --accent-ink: #8F4A5E;
+  --danger: #A3364F; --danger-soft: rgba(163,54,79,.1);
+  --page-bg: #FFFFFF; --page-fg: #3E3A5C; --page-muted: #6E6A86;
+  --shadow: 0 12px 32px rgba(87,82,121,.16), 0 2px 6px rgba(87,82,121,.08);
   --r: 8px;
   --f-ui: "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #1B1B1F; --pane: #1B1B1F; --surface: #26262B; --fg: #ECECEF; --muted: #A4A4AC; --faint: #7C7C84;
-  --line: #34343A; --line-soft: #2D2D33; --hover: rgba(255,255,255,.06);
-  --accent: #7C9BFF; --accent-fg: #10142A; --accent-soft: rgba(124,155,255,.16); --accent-ink: #A9BCFF;
-  --danger: #FF8A9C; --danger-soft: rgba(255,138,156,.14);
+  --bg: #191724; --pane: #1F1D2E; --surface: #26233A; --fg: #E0DEF4; --muted: #9F9BBA; --faint: #6E6A86;
+  --line: #2E2B42; --line-soft: #26233A; --hover: rgba(224,222,244,.06);
+  --accent: #EBBCBA; --accent-fg: #191724; --accent-soft: rgba(235,188,186,.15); --accent-ink: #F2CDCB;
+  --danger: #EB6F92; --danger-soft: rgba(235,111,146,.14);
   --shadow: 0 12px 32px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3);
   color-scheme: dark;
 }
-/* In dark mode the note page stays white unless the person turns on a dark page. */
-:root[data-page="dark"] { --page-bg: #222227; --page-fg: #ECECEF; --page-muted: #A4A4AC; }
+:root[data-page="dark"] { --page-bg: #26233A; --page-fg: #E0DEF4; --page-muted: #9F9BBA; }
 
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { height: 100%; }

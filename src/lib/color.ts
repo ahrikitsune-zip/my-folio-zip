@@ -1,5 +1,4 @@
 // Color math for the picker, plus turning any picked color into a full section-tab palette.
-import { SECTION_COLORS } from "./model";
 
 export interface RGB { r: number; g: number; b: number }
 export interface HSV { h: number; s: number; v: number }
@@ -46,17 +45,16 @@ export function paletteFrom(hex: string): TabPalette {
   // Darken the text until it reads well on the chip (aim for 4.5:1).
   let fg = mix(c, BLACK, 0.45);
   for (let t = 0.45; t < 0.9 && contrast(fg, bg) < 4.5; t += 0.05) fg = mix(c, BLACK, t);
-  const darkPane = { r: 27, g: 27, b: 31 };
+  const darkPane = { r: 31, g: 29, b: 46 }; // Rosé night panel
   let dfg = mix(c, WHITE, 0.45);
   for (let t = 0.45; t < 0.95 && contrast(dfg, darkPane) < 6; t += 0.05) dfg = mix(c, WHITE, t);
   return { bg: rgbToHex(bg), fg: rgbToHex(fg), dbg: `rgba(${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)},.22)`, dfg: rgbToHex(dfg), bar: rgbToHex(c) };
 }
 
-/** Section colors were first stored as a preset number; now any hex works. */
+/** Preset section colors (Rosé: gold, foam, iris, pine, rose, love). Old preset numbers map onto these. */
+export const SECTION_PRESETS = ["#EA9D34", "#56949F", "#907AA9", "#286983", "#D7827E", "#B4637A"];
+export const solid = (color: string | undefined) =>
+  !color ? SECTION_PRESETS[0] : /^\d+$/.test(color) ? SECTION_PRESETS[Number(color) % SECTION_PRESETS.length] : color;
 export function sectionPalette(color: string | undefined): TabPalette {
-  if (!color) return SECTION_COLORS[0];
-  if (/^\d+$/.test(color)) return SECTION_COLORS[Number(color) % SECTION_COLORS.length];
-  return paletteFrom(color);
+  return paletteFrom(solid(color));
 }
-/** The solid color behind any stored value (preset number or hex). */
-export const solid = (color: string | undefined) => (color && /^\d+$/.test(color) ? SECTION_COLORS[Number(color) % SECTION_COLORS.length].bar : color || SECTION_COLORS[0].bar);

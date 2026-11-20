@@ -325,7 +325,7 @@ async function seedFirstNotebook() {
   // Records written before the app opens: build them directly.
   const nb = newId(), sec = newId(), pg = newId(), now = Date.now();
   const recs: [string, RecordData][] = [
-    [nb, { type: "item", item: { kind: "notebook", parentId: null, title: "My notebook", color: "#2F5BEA", order: 1, createdAt: now } }],
+    [nb, { type: "item", item: { kind: "notebook", parentId: null, title: "My notebook", color: "#B4637A", order: 1, createdAt: now } }],
     [sec, { type: "item", item: { kind: "section", parentId: nb, title: "Notes", color: "0", order: 1, createdAt: now } }],
     [pg, { type: "item", item: { kind: "page", parentId: sec, title: "Welcome to Folio", layout: "flowing", order: 1, createdAt: now } }],
     [contentId(pg), { type: "content", content: { text: "This is your first page. Notebooks are on the left, sections are the colored tabs, and pages are on the right.\n\nPin or hide either side panel with the buttons at its top, or press Ctrl+\\ for the left one and Ctrl+] for the right one." } }],

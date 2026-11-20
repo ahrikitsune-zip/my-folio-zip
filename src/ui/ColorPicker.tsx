@@ -3,7 +3,7 @@ import { useEffect, useState, type PointerEvent as RPE } from "react";
 import { hexToRgb, hsvToRgb, rgbToHex, rgbToHsv, type HSV } from "../lib/color";
 import { saveSwatches, sharedState, useApp } from "../lib/store";
 
-export const PRESETS = ["#E8A23B", "#3E7BD6", "#8A63D2", "#2E9E83", "#C2577A", "#7F8FAE", "#F7BBA3", "#A7E3CF", "#C9B8FF", "#F5B8CF"];
+export const PRESETS = ["#EA9D34", "#D7827E", "#B4637A", "#907AA9", "#286983", "#56949F", "#F6C177", "#EBBCBA", "#C4A7E7", "#9CCFD8"];
 
 export function ColorPicker({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
   const app = useApp();

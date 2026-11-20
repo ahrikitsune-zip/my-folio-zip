@@ -30,6 +30,6 @@ export function applyTheme() {
   const dark = prefs.theme === "dark" || (prefs.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.dataset.page = dark && prefs.darkPage ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#1B1B1F" : "#F4F4F2");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#191724" : "#FAF4ED");
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
