@@ -8,6 +8,7 @@ import { PagesPanel } from "./Pages";
 import { PageView } from "./PageView";
 import { Settings } from "./Settings";
 import { Icon } from "./icons";
+import { ItemMark, pickIcon } from "./IconPicker";
 import { ask, openMenu, openMenuAt, type MenuItem } from "./overlays";
 
 const useNarrow = () => {
@@ -24,6 +25,7 @@ const useNarrow = () => {
 function sectionMenu(sec: ItemRow): MenuItem[] {
   return [
     { label: "Rename or change color…", onSelect: async () => { const r = await ask("Section", sec.title, "Save", solid(sec.color)); if (r) await updateItem(sec.id, { title: r.text, color: r.color }); } },
+    { label: "Icon or image…", onSelect: () => pickIcon(sec) },
     { label: "Delete", danger: true, separatorBefore: true, onSelect: () => void deleteItem(sec) }
   ];
 }
@@ -41,7 +43,7 @@ function Tabs({ notebookId }: { notebookId: string }) {
             style={{ "--c-bg": c.bg, "--c-fg": c.fg, "--c-dbg": c.dbg, "--c-dfg": c.dfg, "--c-bar": c.bar } as React.CSSProperties}
             onClick={() => openSection(sec.id)} onDoubleClick={() => sectionMenu(sec)[0].onSelect()}
             onContextMenu={(e) => openMenu(e, sectionMenu(sec))}>
-            {on && <span className="tab-dot" aria-hidden="true" />}
+            {sec.emoji || sec.image ? <ItemMark item={sec} fallback={null} /> : on && <span className="tab-dot" aria-hidden="true" />}
             {sec.title}
           </button>
         );
@@ -102,7 +104,7 @@ export function Shell() {
               <span key={p.id} className={i === nbPath.length - 1 ? "cur" : ""}>
                 {i > 0 && <span className="slash" aria-hidden="true">/</span>}
                 {i === nbPath.length - 1 && nb ? (
-                  <button className="crumb-btn" onClick={(e) => openMenuAt(e.currentTarget, notebookMenu(nb))}>{p.title}</button>
+                  <button className="crumb-btn" onClick={(e) => openMenuAt(e.currentTarget, notebookMenu(nb))}><ItemMark item={p} fallback={null} />{p.title}</button>
                 ) : p.title}
               </span>
             ))}

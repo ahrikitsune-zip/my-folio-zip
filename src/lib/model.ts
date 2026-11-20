@@ -8,6 +8,9 @@ export interface Item {
   parentId: string | null;
   title: string;
   color?: string;
+  /** Shown instead of the color square: one emoji, or a tiny square picture (data URL, ~96px). */
+  emoji?: string;
+  image?: string;
   order: number;
   pinned?: boolean;
   /** Pages only: picked when the page is created, never changed. */

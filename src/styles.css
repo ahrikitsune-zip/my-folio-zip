@@ -228,3 +228,20 @@ svg { flex: none; display: block; }
 .cp-sw button:hover { transform: scale(1.08); }
 .cp-x { position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: 12px; line-height: 16px; text-align: center; }
 .cp-empty { font-size: 12px; color: var(--faint); }
+
+/* ---------- icons instead of color squares ---------- */
+.mark-emo { width: 18px; text-align: center; font-size: 15px; line-height: 1; flex: none; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.mark-img { width: 18px; height: 18px; border-radius: 5px; object-fit: cover; flex: none; display: block; }
+.crumb-btn { display: inline-flex; align-items: center; gap: 6px; }
+.tab .mark-emo, .tab .mark-img { width: 16px; height: 16px; font-size: 14px; }
+.emo h3 { margin: 0 0 12px; }
+.emo-in { display: flex; gap: 6px; margin-bottom: 8px; }
+.modal .emo-in input { flex: 1; min-width: 0; min-height: 40px; }
+.emo-in .btn { min-height: 40px; padding: 8px 12px; }
+.emo-scroll { max-height: 300px; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+.emo-cat { margin: 10px 2px 4px !important; }
+.emo-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.emo-grid button { font-size: 20px; line-height: 1; padding: 6px 0; border-radius: 6px; text-align: center; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.emo-grid button:hover, .emo-grid button.on { background: var(--hover); }
+.emo-grid button.on { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.emo-hint { font-size: 12px; color: var(--faint) !important; margin: 10px 0 0; }

@@ -4,6 +4,7 @@ import { NOTEBOOK_COLORS } from "../lib/model";
 import { SECTION_PRESETS } from "../lib/color";
 import { getPrefs, setPrefs, usePrefs, type PanelMode } from "../lib/prefs";
 import { Caret, Icon, Logo } from "./icons";
+import { ItemMark, pickIcon } from "./IconPicker";
 import { ask, confirmBox, openMenu, openMenuAt, showToast, type MenuItem } from "./overlays";
 
 export async function newNotebook(parentId: string | null) {
@@ -41,6 +42,7 @@ export function notebookMenu(nb: ItemRow): MenuItem[] {
     { label: "New section", onSelect: () => void newSection(nb.id) },
     { label: "New notebook inside", onSelect: () => void newNotebook(nb.id) },
     { label: "Rename or change color…", separatorBefore: true, onSelect: async () => { const r = await ask("Notebook", nb.title, "Save", nb.color || NOTEBOOK_COLORS[0]); if (r) await updateItem(nb.id, { title: r.text, color: r.color }); } },
+    { label: "Icon or image…", onSelect: () => pickIcon(nb) },
     { label: nb.pinned ? "Unpin" : "Pin", onSelect: () => void updateItem(nb.id, { pinned: !nb.pinned }) },
     { label: "Delete", danger: true, separatorBefore: true, onSelect: () => void deleteItem(nb) }
   ];
@@ -98,7 +100,7 @@ export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onN
                 <Caret open={open} />
               </button>
               <button className="lbl" onClick={() => go(() => openNotebook(nb.id))}>
-                <span className="nb-dot" style={{ background: nb.color || NOTEBOOK_COLORS[0] }} />
+                <ItemMark item={nb} fallback={<span className="nb-dot" style={{ background: nb.color || NOTEBOOK_COLORS[0] }} />} />
                 <span className="txt">{nb.title}</span>
               </button>
               <button className="ibtn more" aria-label={`More for ${nb.title}`} onClick={(e) => openMenuAt(e.currentTarget, notebookMenu(nb))}>{Icon.more()}</button>
@@ -126,7 +128,7 @@ export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onN
             {pinnedItems.map((p) => (
               <div key={p.id} className={`row-item${app.nav.pageId === p.id || app.nav.notebookId === p.id ? " on" : ""}`}>
                 <button className="lbl" onClick={() => go(() => (p.kind === "page" ? openPage(p.id) : openNotebook(p.id)))}>
-                  {p.kind === "page" ? <span className="pg-ic">{Icon.page()}</span> : <span className="nb-dot" style={{ background: p.color || NOTEBOOK_COLORS[0] }} />}
+                  <ItemMark item={p} fallback={p.kind === "page" ? <span className="pg-ic">{Icon.page()}</span> : <span className="nb-dot" style={{ background: p.color || NOTEBOOK_COLORS[0] }} />} />
                   <span className="txt">{p.title || "Untitled page"}</span>
                 </button>
               </div>
@@ -141,7 +143,7 @@ export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onN
               return (
                 <div key={r.pageId} className={`row-item${app.nav.pageId === r.pageId ? " on" : ""}`}>
                   <button className="lbl" onClick={() => go(() => openPage(r.pageId))}>
-                    <span className="pg-ic">{Icon.page()}</span><span className="txt">{p.title || "Untitled page"}</span>
+                    <ItemMark item={p} fallback={<span className="pg-ic">{Icon.page()}</span>} /><span className="txt">{p.title || "Untitled page"}</span>
                   </button>
                 </div>
               );

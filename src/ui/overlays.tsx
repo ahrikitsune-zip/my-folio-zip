@@ -6,7 +6,8 @@ export interface MenuItem { label: string; onSelect: () => void; danger?: boolea
 type Overlay =
   | { kind: "menu"; x: number; y: number; items: MenuItem[] }
   | { kind: "prompt"; title: string; value: string; confirm: string; color?: string; resolve: (v: { text: string; color?: string } | null) => void }
-  | { kind: "confirm"; title: string; body: string; confirm: string; resolve: (ok: boolean) => void };
+  | { kind: "confirm"; title: string; body: string; confirm: string; resolve: (ok: boolean) => void }
+  | { kind: "custom"; label: string; render: (close: () => void) => ReactNode };
 
 let overlay: Overlay | null = null;
 let toast: { text: string; action?: { label: string; run: () => void }; id: number } | null = null;
@@ -31,6 +32,10 @@ export function ask(title: string, value = "", confirm = "Save", color?: string)
 export function confirmBox(title: string, body: string, confirm = "Delete") {
   return new Promise<boolean>((resolve) => { overlay = { kind: "confirm", title, body, confirm, resolve }; emit(); });
 }
+/** Any dialog content, shown in the standard modal. */
+export function openDialog(label: string, render: (close: () => void) => ReactNode) {
+  overlay = { kind: "custom", label, render }; emit();
+}
 let toastTimer: number | undefined;
 export function showToast(text: string, action?: { label: string; run: () => void }) {
   toast = { text, action, id: Date.now() };
@@ -48,6 +53,7 @@ export function Overlays() {
       {ov?.kind === "menu" && <Menu ov={ov} />}
       {ov?.kind === "prompt" && <Prompt ov={ov} />}
       {ov?.kind === "confirm" && <Confirm ov={ov} />}
+      {ov?.kind === "custom" && <Modal label={ov.label} onClose={close} wide>{ov.render(close)}</Modal>}
       {t && (
         <div className="toast" role="status">
           <span>{t.text}</span>
