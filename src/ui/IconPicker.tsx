@@ -6,9 +6,6 @@ import { usePrefs } from "../lib/prefs";
 import { updateItem, type ItemRow } from "../lib/store";
 import { openDialog, showToast } from "./overlays";
 
-/** Quick picks shown above the full emoji list. */
-const SOFT = "🌸 🌷 🌼 🍓 🍑 🧁 🍰 🎀 💖 💗 🦋 🐰 🐻 🧸 🌈 ☁️".split(" ");
-
 declare module "react" {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace JSX {
@@ -91,13 +88,6 @@ function Picker({ item, close }: { item: ItemRow; close: () => void }) {
         <button className="btn" type="submit" disabled={!firstGrapheme(typed)}>Use</button>
         <button className="btn" type="button" onClick={upload}>Image…</button>
       </form>
-      <h4 className="emo-cat">Soft &amp; cute</h4>
-      <div className="emo-grid">
-        {SOFT.map((x) => (
-          <button key={x} type="button" aria-label={`Use ${x}`} className={x === item.emoji ? "on" : ""} onClick={() => void save({ emoji: x })}>{x}</button>
-        ))}
-      </div>
-      <h4 className="emo-cat">All emoji</h4>
       <FullEmojiPicker onPick={(x) => void save({ emoji: x })} />
       <div className="row end">
         {(item.emoji || item.image) && <button className="btn" onClick={() => void save({})}>Use the {kind === "page" ? "page icon" : "color"} again</button>}
