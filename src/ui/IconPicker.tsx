@@ -1,15 +1,37 @@
 // Emoji or small picture in place of the color square, for notebooks, sections and pages (as in the old Folio).
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import "emoji-picker-element";
+import emojiData from "emoji-picker-element-data/en/emojibase/data.json?url";
+import { usePrefs } from "../lib/prefs";
 import { updateItem, type ItemRow } from "../lib/store";
 import { openDialog, showToast } from "./overlays";
 
-const EMOJI: Record<string, string> = {
-  "Soft & cute": "🌸 🌷 🌼 🍓 🍑 🧁 🍰 🎀 💖 💗 🦋 🐰 🐻 🧸 🌈 ☁️ 🌙 ⭐ 🍵 🪴 🌿 🍄 🐚 🕯️",
-  Work: "💼 🏢 📁 🗂️ 📋 📌 📎 🗓️ 📅 ✅ ☑️ 📝 🧾 📊 📈 🧮 💡 🎯 🚀 ⏱️ 🔔 📣 🤝 🏷️",
-  Tech: "💻 🖥️ ⌨️ 🖱️ 🖨️ 📱 🔌 🔋 💾 🗄️ 🌐 📡 🛰️ 🔐 🔒 🔑 🛡️ 🧰 🔧 🛠️ ⚙️ 🐞 🧪 ☁️",
-  Personal: "🏠 ❤️ 💜 🌹 🎮 🎧 🎵 🎬 📚 📖 ✈️ 🧳 🗺️ 🏋️ 🍳 ☕ 🛒 💰 🎁 🐶 🐱 🌱 🧠 ⭐",
-  Symbols: "🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚫ ⚪ 🟥 🟧 🟨 🟩 🟦 🟪 ⬛ 🔥 ✨ ⚡ 🌙 ☀️ 🌊 🍀 💎"
-};
+/** Quick picks shown above the full emoji list. */
+const SOFT = "🌸 🌷 🌼 🍓 🍑 🧁 🍰 🎀 💖 💗 🦋 🐰 🐻 🧸 🌈 ☁️".split(" ");
+
+declare module "react" {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace JSX {
+    interface IntrinsicElements {
+      "emoji-picker": React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & { "data-source"?: string; class?: string };
+    }
+  }
+}
+
+/** The full emoji picker (search, categories, skin tones, recently used). Data ships with the app, so it works offline. */
+function FullEmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
+  const ref = useRef<HTMLElement>(null);
+  const prefs = usePrefs();
+  const dark = prefs.theme === "dark" || (prefs.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const on = (e: Event) => { const u = (e as CustomEvent<{ unicode?: string }>).detail?.unicode; if (u) onPick(u); };
+    el.addEventListener("emoji-click", on);
+    return () => el.removeEventListener("emoji-click", on);
+  }, [onPick]);
+  return <emoji-picker ref={ref} data-source={emojiData} class={dark ? "dark" : "light"} />;
+}
 
 /** First visible character of what was typed or pasted (keeps multi-part emoji like 🏳️‍🌈 whole). */
 function firstGrapheme(text: string) {
@@ -69,19 +91,14 @@ function Picker({ item, close }: { item: ItemRow; close: () => void }) {
         <button className="btn" type="submit" disabled={!firstGrapheme(typed)}>Use</button>
         <button className="btn" type="button" onClick={upload}>Image…</button>
       </form>
-      <div className="emo-scroll">
-        {Object.entries(EMOJI).map(([cat, list]) => (
-          <section key={cat}>
-            <h4 className="emo-cat">{cat}</h4>
-            <div className="emo-grid">
-              {list.split(" ").map((x, i) => (
-                <button key={cat + i} type="button" aria-label={`Use ${x}`} className={x === item.emoji ? "on" : ""} onClick={() => void save({ emoji: x })}>{x}</button>
-              ))}
-            </div>
-          </section>
+      <h4 className="emo-cat">Soft &amp; cute</h4>
+      <div className="emo-grid">
+        {SOFT.map((x) => (
+          <button key={x} type="button" aria-label={`Use ${x}`} className={x === item.emoji ? "on" : ""} onClick={() => void save({ emoji: x })}>{x}</button>
         ))}
       </div>
-      <p className="emo-hint">Any other emoji: Windows key + . on Windows, Ctrl + Cmd + Space on a Mac, or the emoji key on your phone keyboard.</p>
+      <h4 className="emo-cat">All emoji</h4>
+      <FullEmojiPicker onPick={(x) => void save({ emoji: x })} />
       <div className="row end">
         {(item.emoji || item.image) && <button className="btn" onClick={() => void save({})}>Use the {kind === "page" ? "page icon" : "color"} again</button>}
         <button className="btn" onClick={close}>Cancel</button>
