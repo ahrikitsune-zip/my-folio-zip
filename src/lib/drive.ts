@@ -11,8 +11,10 @@ const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
 const FOLDER_MIME = "application/vnd.google-apps.folder";
 
+/** Folio's OAuth client (from the original Folio's Google Cloud project). Public by design: not a secret. */
+const FOLIO_CLIENT_ID = "519751621764-mpflgofgvnrd0cee1qmb2avdn4gtot7o.apps.googleusercontent.com";
 export const clientId = () =>
-  localStorage.getItem("folio.clientId")?.trim() || (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || "";
+  localStorage.getItem("folio.clientId")?.trim() || (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || FOLIO_CLIENT_ID;
 export const setClientId = (id: string) => localStorage.setItem("folio.clientId", id.trim());
 
 declare global {
