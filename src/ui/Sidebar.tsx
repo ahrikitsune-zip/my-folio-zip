@@ -35,10 +35,13 @@ export async function newSection(notebookId: string) {
 
 export async function deleteItem(it: ItemRow) {
   const what = it.kind === "notebook" ? "notebook" : it.kind === "section" ? "section" : "page";
-  const inside = it.kind === "page" ? "" : " and everything in it";
-  if (it.kind !== "page" && !(await confirmBox(`Delete “${it.title}”?`, `The ${what}${inside} will move to the trash. You can undo right after.`))) return;
+  const kids = it.kind === "page" ? children(it.id, "page").length : 0;
+  const inside = it.kind !== "page" ? " and everything in it" : kids ? ` and its ${kids} sub-page${kids > 1 ? "s" : ""}` : "";
+  const name = it.title || "Untitled page";
+  // Always ask first, so nothing is deleted by a stray click.
+  if (!(await confirmBox(`Delete “${name}”?`, `The ${what}${inside} will be deleted. You can undo right after.`))) return;
   await trashItem(it.id);
-  showToast(`Deleted “${it.title}”`, { label: "Undo", run: () => void restoreItem(it.id) });
+  showToast(`Deleted “${name}”`, { label: "Undo", run: () => void restoreItem(it.id) });
 }
 
 export function notebookMenu(nb: ItemRow): MenuItem[] {

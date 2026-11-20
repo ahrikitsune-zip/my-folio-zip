@@ -1,8 +1,38 @@
-// The open page. Phase 1 keeps the body as plain text; phase 2 brings the full editor.
+// The open page: title, date and the rich-text body, with the toolbar fixed above it.
 import { useEffect, useRef, useState } from "react";
-import { useApp, getItem, pageText, setPageText, updateItem } from "../lib/store";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import { Color, TextStyle } from "@tiptap/extension-text-style";
+import { Highlight } from "@tiptap/extension-highlight";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
+import { Placeholder } from "@tiptap/extensions";
+import { useApp, getItem, pageDoc, setPageDoc, updateItem } from "../lib/store";
+import type { DocJSON } from "../lib/model";
+import { usePrefs } from "../lib/prefs";
+import { FoldHeadings } from "./editor/foldHeadings";
+import { Toolbar } from "./editor/Toolbar";
 import { Icon } from "./icons";
 import { newPage } from "./Pages";
+
+const extensions = [
+  StarterKit.configure({ link: { openOnClick: false, autolink: true }, heading: { levels: [1, 2, 3] } }),
+  TextStyle,
+  Color,
+  Highlight.configure({ multicolor: true }),
+  TaskList,
+  TaskItem.configure({ nested: true }),
+  Details.configure({ persist: true, HTMLAttributes: { class: "toggle" } }),
+  DetailsSummary,
+  DetailsContent,
+  FoldHeadings,
+  Placeholder.configure({
+    placeholder: ({ node }) => (node.type.name === "heading" ? "Heading" : node.type.name === "detailsSummary" ? "Toggle title" : "Start writing, or type # for a heading, - for a list, [ ] for a checklist"),
+    includeChildren: true
+  })
+];
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 function useAutosize(ref: React.RefObject<HTMLTextAreaElement>, value: string) {
   useEffect(() => {
@@ -15,50 +45,105 @@ function useAutosize(ref: React.RefObject<HTMLTextAreaElement>, value: string) {
 
 export function PageView() {
   const app = useApp();
+  const prefs = usePrefs();
   const page = getItem(app.nav.pageId, app);
+  const pageId = page?.id ?? null;
   const remoteTitle = page?.title ?? "";
-  const remoteText = page ? pageText(page.id, app) : "";
+  const remoteDoc = pageId ? pageDoc(pageId, app) : null;
   const [title, setTitle] = useState(remoteTitle);
-  const [text, setText] = useState(remoteText);
-  const editing = useRef<{ title: boolean; text: boolean }>({ title: false, text: false });
   const titleRef = useRef<HTMLTextAreaElement>(null);
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
-  const timers = useRef<{ title?: number; text?: number }>({});
+  const editingTitle = useRef(false);
+  const timers = useRef<{ title?: number; body?: number }>({});
+  const loadedFor = useRef<string | null>(null);
+  const lastSaved = useRef<DocJSON | null>(null);
   useAutosize(titleRef, title);
-  useAutosize(bodyRef, text);
 
-  // Switch page: load its title and text.
-  useEffect(() => { setTitle(remoteTitle); setText(remoteText); }, [page?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const editor = useEditor({
+    extensions,
+    content: remoteDoc ?? { type: "doc", content: [{ type: "paragraph" }] },
+    editorProps: { attributes: { class: "page-body", "aria-label": "Page text" } },
+    onUpdate: ({ editor: e }) => {
+      const id = loadedFor.current;
+      if (!id) return;
+      clearTimeout(timers.current.body);
+      timers.current.body = window.setTimeout(() => {
+        const doc = e.getJSON() as DocJSON;
+        lastSaved.current = doc;
+        void setPageDoc(id, doc);
+      }, 500);
+    }
+  });
+
+  // Save straight away when leaving a page or closing the app, so the last words are never lost.
+  const flush = (e: Editor | null) => {
+    if (!e || !loadedFor.current || !timers.current.body) return;
+    clearTimeout(timers.current.body);
+    timers.current.body = undefined;
+    void setPageDoc(loadedFor.current, e.getJSON() as DocJSON);
+  };
+  useEffect(() => {
+    const away = () => flush(editor);
+    addEventListener("pagehide", away);
+    document.addEventListener("visibilitychange", away);
+    return () => { removeEventListener("pagehide", away); document.removeEventListener("visibilitychange", away); };
+  }, [editor]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Switching pages: save the old one, load the new one.
+  useEffect(() => {
+    if (!editor) return;
+    flush(editor);
+    setTitle(remoteTitle);
+    loadedFor.current = pageId;
+    lastSaved.current = remoteDoc;
+    if (remoteDoc) editor.commands.setContent(remoteDoc, { emitUpdate: false });
+  }, [pageId, editor]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Changes from another device: apply them unless you're typing in that field right now.
-  useEffect(() => { if (!editing.current.title) setTitle(remoteTitle); }, [remoteTitle]);
-  useEffect(() => { if (!editing.current.text) setText(remoteText); }, [remoteText]);
+  useEffect(() => { if (!editingTitle.current) setTitle(remoteTitle); }, [remoteTitle]);
+  useEffect(() => {
+    if (!editor || !remoteDoc || editor.isFocused || timers.current.body) return;
+    if (lastSaved.current && same(remoteDoc, lastSaved.current)) return;
+    if (!same(remoteDoc, editor.getJSON())) { lastSaved.current = remoteDoc; editor.commands.setContent(remoteDoc, { emitUpdate: false }); }
+  }, [remoteDoc, editor]);
 
+  const width = `w-${prefs.pageWidth}`;
   if (!app.nav.sectionId) {
-    return <div className="page-empty"><h2>Nothing open</h2><p>Create a notebook or pick one on the left.</p></div>;
+    return <div className="page-scroll"><div className="page-empty"><h2>Nothing open</h2><p>Create a notebook or pick one on the left.</p></div></div>;
   }
   if (!page) {
     return (
-      <div className="page-empty">
-        <h2>This section is empty</h2>
-        <button className="btn primary" onClick={() => void newPage(app.nav.sectionId!)}>{Icon.plus()} Add a page</button>
+      <div className="page-scroll">
+        <div className="page-empty">
+          <h2>This section is empty</h2>
+          <button className="btn primary" onClick={() => void newPage(app.nav.sectionId!)}>{Icon.plus()} Add a page</button>
+        </div>
       </div>
     );
   }
 
   const saveTitle = (v: string) => { clearTimeout(timers.current.title); timers.current.title = window.setTimeout(() => void updateItem(page.id, { title: v }), 400); };
-  const saveText = (v: string) => { clearTimeout(timers.current.text); timers.current.text = window.setTimeout(() => void setPageText(page.id, v), 400); };
   const created = new Date(page.createdAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
   return (
-    <article className="page" aria-label={title || "Untitled page"}>
-      <textarea ref={titleRef} className="page-title" rows={1} placeholder="Untitled page" value={title} aria-label="Page title"
-        onFocus={() => (editing.current.title = true)} onBlur={() => { editing.current.title = false; clearTimeout(timers.current.title); if (title !== remoteTitle) void updateItem(page.id, { title }); }}
-        onChange={(e) => { const v = e.target.value.replace(/\n/g, ""); setTitle(v); saveTitle(v); }}
-        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); bodyRef.current?.focus(); } }} />
-      <div className="page-meta">{created}</div>
-      <textarea ref={bodyRef} className="page-body" placeholder="Start writing…" value={text} aria-label="Page text"
-        onFocus={() => (editing.current.text = true)} onBlur={() => { editing.current.text = false; clearTimeout(timers.current.text); if (text !== remoteText) void setPageText(page.id, text); }}
-        onChange={(e) => { setText(e.target.value); saveText(e.target.value); }} />
-    </article>
+    <>
+      {editor && <Toolbar editor={editor} />}
+      <div className="page-scroll">
+        <article className={`page ${width}`} aria-label={title || "Untitled page"}>
+          <textarea ref={titleRef} className="page-title" rows={1} placeholder="Untitled page" value={title} aria-label="Page title"
+            onFocus={() => (editingTitle.current = true)}
+            onBlur={() => { editingTitle.current = false; clearTimeout(timers.current.title); if (title !== remoteTitle) void updateItem(page.id, { title }); }}
+            onChange={(e) => { const v = e.target.value.replace(/\n/g, ""); setTitle(v); saveTitle(v); }}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter" || !editor) return;
+              e.preventDefault();
+              // Move into the page right away (not on the next frame), so the next keystroke lands in the body.
+              editor.view.focus();
+              editor.commands.setTextSelection(1);
+            }} />
+          <div className="page-meta">{created}</div>
+          <EditorContent editor={editor} />
+        </article>
+      </div>
+    </>
   );
 }

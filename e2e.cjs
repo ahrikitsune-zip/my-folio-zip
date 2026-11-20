@@ -122,6 +122,8 @@ const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
   // delete + undo
   await p.locator(".page-row", { hasText: "Stakeholder intro" }).click({ button: "right" });
   await p.getByRole("menuitem", { name: "Delete" }).click();
+  log("asks before deleting:", await p.getByRole("dialog", { name: /Delete “Stakeholder intro”/ }).isVisible());
+  await p.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   log("deleted gone:", (await p.locator(".page-row", { hasText: "Stakeholder intro" }).count()) === 0);
   await p.getByRole("button", { name: "Undo" }).click();
   log("undo restored:", (await p.locator(".page-row", { hasText: "Stakeholder intro" }).count()) === 1);
@@ -131,7 +133,7 @@ const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
   await p.waitForTimeout(700);
   await p.reload();
   await p.locator(".page-title").waitFor();
-  log("after reload opened on:", await p.locator(".page-title").inputValue(), "| text kept:", (await p.locator(".page-body").inputValue()).includes("Homepage hero"));
+  log("after reload opened on:", await p.locator(".page-title").inputValue(), "| text kept:", (await p.locator(".page-body").innerText()).includes("Homepage hero"));
 
   // panels: hide left, unpin right + peek
   await p.getByRole("button", { name: "Hide panel" }).first().click();
@@ -200,13 +202,14 @@ const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
 
   // edit on phone → appears on laptop
   await q.locator(".page-body").click();
-  await q.locator(".page-body").press("End");
-  await q.keyboard.type("\n- Added from my phone");
+  await q.keyboard.press("Control+End");
+  await q.keyboard.press("Enter");
+  await q.keyboard.type("Added from my phone");
   await q.locator(".page-title").click();
   await q.waitForTimeout(2500);
   await p.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await p.waitForFunction(() => document.querySelector(".page-body")?.value.includes("Added from my phone"), null, { timeout: 15000 }).catch(() => {});
-  log("laptop received phone edit:", (await p.locator(".page-body").inputValue()).includes("Added from my phone"));
+  await p.waitForFunction(() => document.querySelector(".page-body")?.innerText.includes("Added from my phone"), null, { timeout: 15000 }).catch(() => {});
+  log("laptop received phone edit:", (await p.locator(".page-body").innerText()).includes("Added from my phone"));
 
   // last opened is shared: phone opens another page, laptop reload follows
   await q.getByRole("button", { name: "Open pages" }).click();

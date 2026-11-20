@@ -38,6 +38,14 @@ export function Settings({ onClose }: { onClose: () => void }) {
             </button>
           ))}
         </div>
+        <h4>Page width</h4>
+        <div className="seg" role="radiogroup" aria-label="Page width">
+          {(["comfortable", "wide", "full"] as const).map((w) => (
+            <button key={w} role="radio" aria-checked={prefs.pageWidth === w} className={prefs.pageWidth === w ? "on" : ""} onClick={() => setPrefs({ pageWidth: w })}>
+              {w === "comfortable" ? "Comfortable" : w === "wide" ? "Wide" : "Full"}
+            </button>
+          ))}
+        </div>
         <label className="chk">
           <input type="checkbox" checked={prefs.darkPage} onChange={(e) => setPrefs({ darkPage: e.target.checked })} />
           <b>Dark note page in dark mode</b>

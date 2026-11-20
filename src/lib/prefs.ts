@@ -11,9 +11,11 @@ export interface Prefs {
   themeId: string;
   /** In dark mode the note page stays white unless this is on. */
   darkPage: boolean;
+  /** How wide the writing area is. */
+  pageWidth: "comfortable" | "wide" | "full";
   collapsed: string[];
 }
-const DEFAULTS: Prefs = { left: "pinned", right: "pinned", theme: "system", themeId: "sea-peony-rosewood", darkPage: false, collapsed: [] };
+const DEFAULTS: Prefs = { left: "pinned", right: "pinned", theme: "system", themeId: "sea-peony-rosewood", darkPage: false, pageWidth: "wide", collapsed: [] };
 
 let prefs: Prefs = (() => {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("folio.prefs") || "{}") }; } catch { return DEFAULTS; }

@@ -5,7 +5,7 @@ import { deviceId, local, type LocalRec } from "./db";
 import { AuthNeeded, DriveRemote, accountEmail, findOrCreateFolder, hasToken, signInGoogle } from "./drive";
 import { syncOnce } from "./sync";
 import {
-  STATE_ID, contentId, newId, type Content, type Item, type ItemKind, type Rec, type RecordData, type SharedState
+  STATE_ID, contentId, newId, type Content, type DocJSON, type Item, type ItemKind, type Rec, type RecordData, type SharedState
 } from "./model";
 
 export type Phase = "loading" | "welcome" | "create" | "showRecovery" | "locked" | "remoteUnlock" | "ready";
@@ -271,7 +271,18 @@ export function sharedState(state = s): SharedState {
 }
 export function pageText(pageId: string, state = s) {
   const r = state.recs.get(contentId(pageId));
-  return r && r.data.type === "content" ? r.data.content.text : "";
+  return r && r.data.type === "content" ? r.data.content.text ?? "" : "";
+}
+/** The page body as a document; old plain-text pages become one paragraph per line. */
+export function pageDoc(pageId: string, state = s): DocJSON {
+  const r = state.recs.get(contentId(pageId));
+  const c = r && r.data.type === "content" ? r.data.content : undefined;
+  if (c?.doc) return c.doc;
+  const lines = (c?.text ?? "").split("\n");
+  return { type: "doc", content: lines.map((l) => (l ? { type: "paragraph", content: [{ type: "text", text: l }] } : { type: "paragraph" })) };
+}
+export async function setPageDoc(pageId: string, doc: DocJSON) {
+  await write(contentId(pageId), { type: "content", content: { doc } });
 }
 /** The section a page lives in (sub-pages live under a page). */
 export function sectionOf(page: ItemRow | undefined, state = s): ItemRow | undefined {
