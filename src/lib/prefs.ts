@@ -1,16 +1,19 @@
 // Per-device preferences (not synced): panel layout, theme, collapsed notebooks.
 import { useSyncExternalStore } from "react";
+import { currentTheme, themeVars } from "./themes";
 
 export type PanelMode = "pinned" | "unpinned" | "hidden";
 export interface Prefs {
   left: PanelMode;
   right: PanelMode;
   theme: "system" | "light" | "dark";
+  /** Which color theme (see themes.ts). */
+  themeId: string;
   /** In dark mode the note page stays white unless this is on. */
   darkPage: boolean;
   collapsed: string[];
 }
-const DEFAULTS: Prefs = { left: "pinned", right: "pinned", theme: "system", darkPage: false, collapsed: [] };
+const DEFAULTS: Prefs = { left: "pinned", right: "pinned", theme: "system", themeId: "sea-peony-rosewood", darkPage: false, collapsed: [] };
 
 let prefs: Prefs = (() => {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem("folio.prefs") || "{}") }; } catch { return DEFAULTS; }
@@ -30,6 +33,9 @@ export function applyTheme() {
   const dark = prefs.theme === "dark" || (prefs.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   document.documentElement.dataset.page = dark && prefs.darkPage ? "dark" : "light";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#191724" : "#FAF4ED");
+  const t = currentTheme();
+  const vars = themeVars(t, dark, prefs.darkPage);
+  for (const [k, v] of Object.entries(vars)) document.documentElement.style.setProperty(k, v);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? t.dark.bg : t.light.bg);
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);

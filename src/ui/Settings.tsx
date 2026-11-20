@@ -2,6 +2,7 @@ import { useState } from "react";
 import { connectDrive, lockNow, reconnect, syncNow, useApp } from "../lib/store";
 import { clientId, setClientId } from "../lib/drive";
 import { setPrefs, usePrefs } from "../lib/prefs";
+import { THEMES } from "../lib/themes";
 import { Icon } from "./icons";
 
 export function Settings({ onClose }: { onClose: () => void }) {
@@ -16,8 +17,21 @@ export function Settings({ onClose }: { onClose: () => void }) {
       <div className="modal settings" role="dialog" aria-modal="true" aria-label="Settings">
         <div className="row"><h3>Settings</h3><span className="sp" /><button className="ibtn" aria-label="Close settings" onClick={onClose} autoFocus>{Icon.close()}</button></div>
 
-        <h4>Appearance</h4>
-        <div className="seg" role="radiogroup" aria-label="Theme">
+        <h4>Theme</h4>
+        <div className="themes" role="radiogroup" aria-label="Theme">
+          {THEMES.map((t) => (
+            <button key={t.id} role="radio" aria-checked={prefs.themeId === t.id} className={`theme-card${prefs.themeId === t.id ? " on" : ""}`} onClick={() => setPrefs({ themeId: t.id })}>
+              <span className="theme-prev" aria-hidden="true">
+                <span style={{ background: t.light.bg }}><i style={{ background: t.light.accent }} />{t.sections.light.map((c) => <b key={c} style={{ background: c }} />)}</span>
+                <span style={{ background: t.dark.bg }}><i style={{ background: t.dark.accent }} />{t.sections.dark.map((c) => <b key={c} style={{ background: c }} />)}</span>
+              </span>
+              <span className="theme-name">{t.name}{t.id === THEMES[0].id && <em> · default</em>}</span>
+            </button>
+          ))}
+        </div>
+
+        <h4>Light or dark</h4>
+        <div className="seg" role="radiogroup" aria-label="Light or dark">
           {(["system", "light", "dark"] as const).map((t) => (
             <button key={t} role="radio" aria-checked={prefs.theme === t} className={prefs.theme === t ? "on" : ""} onClick={() => setPrefs({ theme: t })}>
               {t === "system" ? "Match device" : t === "light" ? "Light" : "Dark"}

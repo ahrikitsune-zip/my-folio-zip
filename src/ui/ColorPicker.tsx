@@ -2,8 +2,8 @@
 import { useEffect, useState, type PointerEvent as RPE } from "react";
 import { hexToRgb, hsvToRgb, rgbToHex, rgbToHsv, type HSV } from "../lib/color";
 import { saveSwatches, sharedState, useApp } from "../lib/store";
+import { pickerPresets } from "../lib/themes";
 
-export const PRESETS = ["#EA9D34", "#D7827E", "#B4637A", "#907AA9", "#286983", "#56949F", "#F6C177", "#EBBCBA", "#C4A7E7", "#9CCFD8"];
 
 export function ColorPicker({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
   const app = useApp();
@@ -66,7 +66,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (hex
       </div>
       <div className="cp-h"><span>Presets</span></div>
       <div className="cp-sw">
-        {PRESETS.map((c) => <button type="button" key={c} aria-label={`Use ${c}`} className={c === hex ? "on" : ""} style={{ background: c }} onClick={() => setFromHex(c)} />)}
+        {pickerPresets().map((c) => <button type="button" key={c} aria-label={`Use ${c}`} className={c === hex ? "on" : ""} style={{ background: c }} onClick={() => setFromHex(c)} />)}
       </div>
       <div className="cp-h">
         <span>Saved</span>

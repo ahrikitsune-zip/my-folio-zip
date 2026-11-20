@@ -28,33 +28,25 @@ export function hsvToRgb({ h, s, v }: HSV): RGB {
   return { r: (r + m) * 255, g: (g + m) * 255, b: (b + m) * 255 };
 }
 
-const mix = (a: RGB, b: RGB, t: number): RGB => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
-const WHITE = { r: 255, g: 255, b: 255 }, BLACK = { r: 0, g: 0, b: 0 };
+export const mix = (a: RGB, b: RGB, t: number): RGB => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t });
+export const WHITE = { r: 255, g: 255, b: 255 }, BLACK = { r: 0, g: 0, b: 0 };
 function luminance({ r, g, b }: RGB) {
   const f = (c: number) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 }
-const contrast = (a: RGB, b: RGB) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+export const contrast = (a: RGB, b: RGB) => { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
 export interface TabPalette { bg: string; fg: string; dbg: string; dfg: string; bar: string }
 
 /** Any color → a soft tab: pastel chip with readable text in light mode, a translucent chip with light text in dark mode. */
-export function paletteFrom(hex: string): TabPalette {
+export function paletteFrom(hex: string, darkPaneHex = "#23242D"): TabPalette {
   const c = hexToRgb(hex) ?? { r: 232, g: 162, b: 59 };
   const bg = mix(c, WHITE, 0.8);
   // Darken the text until it reads well on the chip (aim for 4.5:1).
   let fg = mix(c, BLACK, 0.45);
   for (let t = 0.45; t < 0.9 && contrast(fg, bg) < 4.5; t += 0.05) fg = mix(c, BLACK, t);
-  const darkPane = { r: 31, g: 29, b: 46 }; // Rosé night panel
+  const darkPane = hexToRgb(darkPaneHex) ?? { r: 35, g: 36, b: 45 };
   let dfg = mix(c, WHITE, 0.45);
   for (let t = 0.45; t < 0.95 && contrast(dfg, darkPane) < 6; t += 0.05) dfg = mix(c, WHITE, t);
   return { bg: rgbToHex(bg), fg: rgbToHex(fg), dbg: `rgba(${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)},.22)`, dfg: rgbToHex(dfg), bar: rgbToHex(c) };
-}
-
-/** Preset section colors (Rosé: gold, foam, iris, pine, rose, love). Old preset numbers map onto these. */
-export const SECTION_PRESETS = ["#EA9D34", "#56949F", "#907AA9", "#286983", "#D7827E", "#B4637A"];
-export const solid = (color: string | undefined) =>
-  !color ? SECTION_PRESETS[0] : /^\d+$/.test(color) ? SECTION_PRESETS[Number(color) % SECTION_PRESETS.length] : color;
-export function sectionPalette(color: string | undefined): TabPalette {
-  return paletteFrom(solid(color));
 }

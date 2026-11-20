@@ -1,7 +1,7 @@
 // The main layout: sidebar · breadcrumb + section tabs + page · pages panel.
 import { useEffect, useState } from "react";
 import { useApp, children, getItem, openSection, path, updateItem, type ItemRow } from "../lib/store";
-import { sectionPalette, solid } from "../lib/color";
+import { sectionPalette, solid } from "../lib/themes";
 import { setPrefs, usePrefs, getPrefs, type PanelMode } from "../lib/prefs";
 import { Sidebar, deleteItem, newSection, notebookMenu } from "./Sidebar";
 import { PagesPanel } from "./Pages";
@@ -40,7 +40,7 @@ function Tabs({ notebookId }: { notebookId: string }) {
         const on = app.nav.sectionId === sec.id;
         return (
           <button key={sec.id} role="tab" aria-selected={on} className={`tab${on ? " on" : ""}`}
-            style={{ "--c-bg": c.bg, "--c-fg": c.fg, "--c-dbg": c.dbg, "--c-dfg": c.dfg, "--c-bar": c.bar } as React.CSSProperties}
+            style={{ "--c-bg": c.bg, "--c-fg": c.fg, "--c-dbg": c.dbg, "--c-dfg": c.dfg, "--c-bar": c.bar, "--c-dbar": c.dbar } as React.CSSProperties}
             onClick={() => openSection(sec.id)} onDoubleClick={() => sectionMenu(sec)[0].onSelect()}
             onContextMenu={(e) => openMenu(e, sectionMenu(sec))}>
             {sec.emoji || sec.image ? <ItemMark item={sec} fallback={null} /> : on && <span className="tab-dot" aria-hidden="true" />}

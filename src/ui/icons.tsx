@@ -26,5 +26,5 @@ export const Caret = ({ open }: { open: boolean }) => (
 );
 
 export const Logo = ({ size = 22 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#B4637A" /><rect x="16" y="14" width="30" height="36" rx="4" fill="#FFFAF3" /><rect x="16" y="14" width="6" height="36" rx="2" fill="#F2D5DC" /><rect x="27" y="23" width="14" height="3" rx="1.5" fill="#B4637A" /><rect x="27" y="30" width="11" height="3" rx="1.5" fill="#907AA9" /></svg>
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" style={{ fill: "var(--logo, #B46A72)" }} /><rect x="16" y="14" width="30" height="36" rx="4" fill="#FFFAF3" /><rect x="16" y="14" width="6" height="36" rx="2" fill="#F2D5DC" /><rect x="27" y="23" width="14" height="3" rx="1.5" style={{ fill: "var(--logo, #B46A72)" }} /><rect x="27" y="30" width="11" height="3" rx="1.5" fill="#907AA9" /></svg>
 );

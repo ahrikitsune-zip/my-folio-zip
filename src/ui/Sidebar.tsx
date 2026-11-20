@@ -1,7 +1,7 @@
 // Left panel: Pinned, Recent, and the notebook tree (notebooks inside notebooks).
 import { useApp, children, createItem, getItem, isAlive, items, openNotebook, openPage, path, reconnect, sharedState, trashItem, restoreItem, updateItem, type ItemRow } from "../lib/store";
 import { NOTEBOOK_COLORS } from "../lib/model";
-import { SECTION_PRESETS } from "../lib/color";
+import { sectionPresets } from "../lib/themes";
 import { getPrefs, setPrefs, usePrefs, type PanelMode } from "../lib/prefs";
 import { Caret, Icon, Logo } from "./icons";
 import { ItemMark, pickIcon } from "./IconPicker";
@@ -21,9 +21,13 @@ export const focusTitle = () => setTimeout(() => (document.querySelector(".page-
 
 export async function newSection(notebookId: string) {
   const used = children(notebookId, "section").length;
-  const r = await ask("New section", "", "Create", SECTION_PRESETS[used % SECTION_PRESETS.length]);
+  const presets = sectionPresets();
+  const preset = used % presets.length;
+  const r = await ask("New section", "", "Create", presets[preset]);
   if (!r) return;
-  const sec = await createItem("section", notebookId, r.text, { color: r.color });
+  // Unchanged preset: store its number so the tab follows the theme. A hand-picked color stays as it is.
+  const color = r.color?.toUpperCase() === presets[preset].toUpperCase() ? String(preset) : r.color;
+  const sec = await createItem("section", notebookId, r.text, { color });
   const pg = await createItem("page", sec, "", { layout: "flowing" });
   openPage(pg);
   focusTitle();
