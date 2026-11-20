@@ -146,13 +146,16 @@ svg { flex: none; display: block; }
 .page-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--page-bg); color: var(--page-fg); }
 .page-scroll { flex: 1; min-height: 0; overflow-y: auto; }
 
-.page { max-width: 760px; margin: 0 auto; padding: 32px 40px 40vh; }
+/* The page fills the window exactly, so an empty or short page doesn't scroll. Long pages get
+   some room after the last line (part of the same padding), and clicking below the text goes to its end. */
+.page { max-width: 760px; margin: 0 auto; padding: 32px 40px 30vh; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+.page-body-wrap { flex: 1; display: flex; flex-direction: column; }
 .page.w-wide { max-width: 1080px; margin: 0; padding-left: 56px; padding-right: 56px; }
 .page.w-full { max-width: none; margin: 0; padding-left: 56px; padding-right: 56px; }
 .page-title { width: 100%; border: 0; outline: none; resize: none; background: none; font-size: 30px; font-weight: 700; letter-spacing: -.015em; line-height: 1.25; padding: 0; overflow: hidden; color: var(--page-fg); }
 .page-title::placeholder { color: var(--page-muted); opacity: .7; }
 .page-meta { font-size: 12.5px; color: var(--page-muted); margin: 6px 0 20px; }
-.page-body { min-height: 50vh; outline: none; font-size: 15.5px; line-height: 1.7; color: var(--page-fg); padding-left: 26px; margin-left: -26px; }
+.page-body { flex: 1; outline: none; font-size: 15.5px; line-height: 1.7; color: var(--page-fg); padding-left: 26px; margin-left: -26px; }
 .page-empty { max-width: 520px; margin: 14vh auto 0; padding: 0 24px; text-align: center; color: var(--page-muted); }
 .page-empty h2 { color: var(--page-fg); margin: 0 0 12px; font-size: 20px; }
 
@@ -205,7 +208,7 @@ svg { flex: none; display: block; }
   .hide-m { display: none !important; }
   .topbar { padding: calc(6px + env(safe-area-inset-top)) 6px 4px; }
   .tabs { padding: 0 12px; }
-  .page, .page.w-wide, .page.w-full { padding: 22px 18px 40vh; }
+  .page, .page.w-wide, .page.w-full { padding: 22px 18px 30vh; }
   .page-wrap .toolbar { order: 2; border-top: 1px solid var(--line); border-bottom: 0; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
   .tb-btn { width: 40px; height: 40px; }
   .page-title { font-size: 25px; }

@@ -15,6 +15,10 @@ const log = (...a) => console.log("•", ...a);
   await p.getByRole("button", { name: "Open Folio" }).click();
   await p.getByRole("button", { name: "Add page" }).click();
   await p.waitForFunction(() => document.activeElement?.classList.contains("page-title"));
+  // An empty page must not scroll.
+  const scrolls = () => p.locator(".page-scroll").evaluate((el) => el.scrollHeight - el.clientHeight);
+  log("empty page extra scroll:", await scrolls());
+  if (await scrolls() > 1) throw new Error("empty page scrolls");
   await p.keyboard.type("Weekly sync");
   await p.keyboard.press("Enter");
   const body = p.locator(".page-body");
@@ -24,6 +28,11 @@ const log = (...a) => console.log("•", ...a);
   await p.keyboard.type("[ ] Send Maria the sitemap\nBook participants\n\n");
   await p.keyboard.type("## Notes\n");
   await p.keyboard.type("Maria prefers option B because search stays visible.");
+  // Clicking below the text puts the cursor at the end.
+  const box = await p.locator(".page").boundingBox();
+  await p.mouse.click(box.x + 200, box.y + box.height - 40);
+  await p.keyboard.type(" (end)");
+  log("click below text lands at end:", (await body.locator("p").last().innerText()).endsWith("(end)"));
   log("h1:", await body.locator("h1").innerText(), "| bullets:", await body.locator("ul:not([data-type]) li").count(), "| tasks:", await body.locator('ul[data-type="taskList"] > li').count());
   // bold via toolbar on a word
   await body.locator("p", { hasText: "Maria prefers" }).dblclick({ position: { x: 5, y: 8 } });

@@ -1,6 +1,7 @@
 // The open page: title, date and the rich-text body, with the toolbar fixed above it.
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { EditorState } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
 import { Highlight } from "@tiptap/extension-highlight";
@@ -28,6 +29,15 @@ const extensions = [
   TableKit.configure({ table: { resizable: true, cellMinWidth: 80 } }),
   FoldHeadings,
 ];
+
+const EMPTY: DocJSON = { type: "doc", content: [{ type: "paragraph" }] };
+
+/** Put a page's text into the editor with a fresh undo history, so Ctrl+Z never brings back another page's text. */
+function loadDoc(editor: Editor, doc: DocJSON | null) {
+  editor.commands.setContent(doc ?? EMPTY, { emitUpdate: false });
+  const { state } = editor;
+  editor.view.updateState(EditorState.create({ doc: state.doc, plugins: state.plugins, selection: state.selection }));
+}
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -92,7 +102,7 @@ export function PageView() {
     setTitle(remoteTitle);
     loadedFor.current = pageId;
     lastSaved.current = remoteDoc;
-    if (remoteDoc) editor.commands.setContent(remoteDoc, { emitUpdate: false });
+    loadDoc(editor, remoteDoc);
   }, [pageId, editor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Changes from another device: apply them unless you're typing in that field right now.
@@ -100,7 +110,7 @@ export function PageView() {
   useEffect(() => {
     if (!editor || !remoteDoc || editor.isFocused || timers.current.body) return;
     if (lastSaved.current && same(remoteDoc, lastSaved.current)) return;
-    if (!same(remoteDoc, editor.getJSON())) { lastSaved.current = remoteDoc; editor.commands.setContent(remoteDoc, { emitUpdate: false }); }
+    if (!same(remoteDoc, editor.getJSON())) { lastSaved.current = remoteDoc; loadDoc(editor, remoteDoc); }
   }, [remoteDoc, editor]);
 
   const width = `w-${prefs.pageWidth}`;
@@ -125,7 +135,8 @@ export function PageView() {
     <>
       {editor && <Toolbar editor={editor} />}
       <div className="page-scroll">
-        <article className={`page ${width}`} aria-label={title || "Untitled page"}>
+        <article className={`page ${width}`} aria-label={title || "Untitled page"}
+          onMouseDown={(e) => { if (e.target === e.currentTarget && editor) { e.preventDefault(); editor.chain().focus("end").run(); } }}>
           <textarea ref={titleRef} className="page-title" rows={1} placeholder="Untitled page" value={title} aria-label="Page title"
             onFocus={() => (editingTitle.current = true)}
             onBlur={() => { editingTitle.current = false; clearTimeout(timers.current.title); if (title !== remoteTitle) void updateItem(page.id, { title }); }}
@@ -138,7 +149,7 @@ export function PageView() {
               editor.commands.setTextSelection(1);
             }} />
           <div className="page-meta">{created}</div>
-          <EditorContent editor={editor} />
+          <EditorContent editor={editor} className="page-body-wrap" />
         </article>
       </div>
     </>
