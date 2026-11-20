@@ -87,7 +87,7 @@ const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
   await p.getByRole("tab", { name: "Notes" }).click({ button: "right" });
   await p.getByRole("menuitem", { name: "Rename or change color…" }).click();
   await p.getByLabel("Name").fill("Kickoff");
-  await p.getByRole("button", { name: "Save" }).click();
+  await p.getByRole("button", { name: "Save", exact: true }).click();
   await p.getByRole("button", { name: "New section" }).click();
   await p.getByLabel("Name").fill("Meetings");
   await p.getByRole("button", { name: "Create" }).click();
