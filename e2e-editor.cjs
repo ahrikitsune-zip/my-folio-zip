@@ -34,12 +34,19 @@ const log = (...a) => console.log("•", ...a);
   await p.locator(".cp-f.hex input").fill("#C84A5A");
   await p.getByRole("button", { name: "Apply" }).click();
   log("colored text:", await body.locator('span[style*="color"]').first().getAttribute("style"));
+  const bar = await p.locator('button[aria-label="Text color"] .tb-txt').evaluate((el) => getComputedStyle(el).borderBottomColor);
+  log("A bar color:", bar);
+  if (bar !== "rgb(200, 74, 90)") throw new Error("A button bar does not match the text color: " + bar);
   // highlight
   await body.locator("li", { hasText: "Hero options" }).locator("p").dblclick({ position: { x: 5, y: 8 } });
   await p.getByRole("button", { name: "Highlight" }).click();
   await p.locator(".cp-f.hex input").fill("#F7C8D3");
   await p.getByRole("button", { name: "Apply" }).click();
   log("highlight:", await body.locator("mark").first().getAttribute("data-color"));
+  const hbar = await p.locator('button[aria-label="Highlight"] .swatch-bar').evaluate((el) => getComputedStyle(el).stroke);
+  log("highlighter bar:", hbar);
+  if (hbar !== "rgb(247, 200, 211)") throw new Error("highlighter bar does not match: " + hbar);
+  await p.locator(".toolbar").screenshot({ path: (process.env.OUT || ".") + "/toolbar-swatch.png" });
   // tick a checklist item
   await body.locator('ul[data-type="taskList"] > li input').first().check();
   log("ticked:", await body.locator('ul[data-type="taskList"] > li').first().getAttribute("data-checked"));

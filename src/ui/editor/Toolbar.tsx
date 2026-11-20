@@ -19,16 +19,25 @@ interface Tool {
   sepBefore?: boolean;
 }
 
+// The last colors you applied: shown on the A and highlighter buttons, and offered first in the picker.
+const last: Record<"color" | "highlight", string | undefined> = { color: undefined, highlight: undefined };
+try { last.color = localStorage.getItem("folio.lastColor") || undefined; last.highlight = localStorage.getItem("folio.lastHighlight") || undefined; } catch { /* storage blocked */ }
+const remember = (kind: "color" | "highlight", hex: string) => {
+  last[kind] = hex;
+  try { localStorage.setItem(kind === "color" ? "folio.lastColor" : "folio.lastHighlight", hex); } catch { /* storage blocked */ }
+};
+const currentOf = (e: Editor, kind: "color" | "highlight") =>
+  (kind === "color" ? e.getAttributes("textStyle").color : e.getAttributes("highlight").color) as string | undefined;
+
 function pickColor(editor: Editor, kind: "color" | "highlight") {
-  const current = kind === "color" ? (editor.getAttributes("textStyle").color as string | undefined) : (editor.getAttributes("highlight").color as string | undefined);
-  let picked = current || (kind === "color" ? "#B46A72" : "#F7E3A1");
+  let picked = currentOf(editor, kind) || last[kind] || (kind === "color" ? "#B46A72" : "#F7E3A1");
   openDialog(kind === "color" ? "Text color" : "Highlight", (close) => (
     <div>
       <h3>{kind === "color" ? "Text color" : "Highlight"}</h3>
       <ColorPicker value={picked} onChange={(h) => (picked = h)} />
       <div className="row end">
         <button className="btn" onClick={() => { close(); const c = editor.chain().focus(); (kind === "color" ? c.unsetColor() : c.unsetHighlight()).run(); }}>Remove</button>
-        <button className="btn primary" onClick={() => { close(); const c = editor.chain().focus(); (kind === "color" ? c.setColor(picked) : c.setHighlight({ color: picked })).run(); }}>Apply</button>
+        <button className="btn primary" onClick={() => { close(); const c = editor.chain().focus(); remember(kind, picked); (kind === "color" ? c.setColor(picked) : c.setHighlight({ color: picked })).run(); }}>Apply</button>
       </div>
     </div>
   ));
@@ -68,7 +77,7 @@ const TOOLS: Tool[] = [
   { id: "underline", label: "Underline (Ctrl+U)", icon: <span className="tb-txt u">U</span>, run: (e) => e.chain().focus().toggleUnderline().run(), active: (e) => e.isActive("underline") },
   { id: "strike", label: "Strikethrough", icon: <span className="tb-txt s">S</span>, run: (e) => e.chain().focus().toggleStrike().run(), active: (e) => e.isActive("strike") },
   { id: "color", label: "Text color", icon: <span className="tb-txt color">A</span>, run: (e) => pickColor(e, "color"), active: (e) => !!e.getAttributes("textStyle").color },
-  { id: "highlight", label: "Highlight", icon: <S><path d="m9 15 6-6 3 3-6 6H9z" /><path d="M4 20h7" /></S>, run: (e) => pickColor(e, "highlight"), active: (e) => e.isActive("highlight") },
+  { id: "highlight", label: "Highlight", icon: <S><path d="m9 15 6-6 3 3-6 6H9z" /><path className="swatch-bar" d="M4 20h10" strokeWidth={3} /></S>, run: (e) => pickColor(e, "highlight"), active: (e) => e.isActive("highlight") },
   { id: "task", label: "Checklist", icon: <S><rect x="3" y="4" width="6" height="6" rx="1" /><path d="M13 7h8M13 17h8" /><rect x="3" y="14" width="6" height="6" rx="1" /></S>, run: (e) => e.chain().focus().toggleTaskList().run(), active: (e) => e.isActive("taskList"), sepBefore: true },
   { id: "bullet", label: "Bulleted list", icon: <S><path d="M9 6h11M9 12h11M9 18h11" /><circle cx="4.5" cy="6" r="1" /><circle cx="4.5" cy="12" r="1" /><circle cx="4.5" cy="18" r="1" /></S>, run: (e) => e.chain().focus().toggleBulletList().run(), active: (e) => e.isActive("bulletList") },
   { id: "ordered", label: "Numbered list", icon: <S><path d="M10 6h10M10 12h10M10 18h10M4 5h1v4M4 9h2M4 15h2l-2 3h2" /></S>, run: (e) => e.chain().focus().toggleOrderedList().run(), active: (e) => e.isActive("orderedList") },
@@ -88,10 +97,15 @@ export function Toolbar({ editor }: { editor: Editor }) {
   const ref = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(TOOLS.length);
   // Re-render on selection changes so active states stay right.
-  const state = useEditorState({
+  const st = useEditorState({
     editor,
-    selector: ({ editor: e }) => Object.fromEntries(TOOLS.map((t) => [t.id, { on: !!t.active?.(e), ok: t.can ? t.can(e) : true }]))
+    selector: ({ editor: e }) => ({
+      tools: Object.fromEntries(TOOLS.map((t) => [t.id, { on: !!t.active?.(e), ok: t.can ? t.can(e) : true }])) as Record<string, { on: boolean; ok: boolean }>,
+      // The color bar under A / the highlighter: the selected text's color, else the one you used last.
+      swatch: { color: currentOf(e, "color") || last.color, highlight: currentOf(e, "highlight") || last.highlight }
+    })
   });
+  const state = st.tools;
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -113,6 +127,10 @@ export function Toolbar({ editor }: { editor: Editor }) {
     return () => ro.disconnect();
   }, []);
 
+  const swatchStyle = (id: string) => {
+    const c = id === "color" ? st.swatch.color : id === "highlight" ? st.swatch.highlight : undefined;
+    return c ? ({ "--swatch": c } as React.CSSProperties) : undefined;
+  };
   const shown = TOOLS.slice(0, fit), hidden = TOOLS.slice(fit);
   return (
     <div className="toolbar" role="toolbar" aria-label="Formatting" ref={ref} onMouseDown={(e) => { if ((e.target as HTMLElement).closest("button")) e.preventDefault(); }}>
@@ -120,7 +138,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
         <span key={t.id} className="tb-item">
           {t.sepBefore && i > 0 && <span className="tb-sep" aria-hidden="true" />}
           <button type="button" className={`tb-btn${state[t.id]?.on ? " on" : ""}`} aria-label={t.label} title={t.label} aria-pressed={t.active ? !!state[t.id]?.on : undefined}
-            disabled={!state[t.id]?.ok} onClick={(e) => t.run(editor, e.currentTarget)}>
+            style={swatchStyle(t.id)} disabled={!state[t.id]?.ok} onClick={(e) => t.run(editor, e.currentTarget)}>
             {t.icon}
           </button>
         </span>
