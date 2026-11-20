@@ -38,9 +38,10 @@ function Tabs({ notebookId }: { notebookId: string }) {
         const on = app.nav.sectionId === sec.id;
         return (
           <button key={sec.id} role="tab" aria-selected={on} className={`tab${on ? " on" : ""}`}
-            style={on ? { boxShadow: `inset 0 3px 0 ${c.bar}` } : { background: c.bg, color: c.fg }}
+            style={{ "--c-bg": c.bg, "--c-fg": c.fg, "--c-dbg": c.dbg, "--c-dfg": c.dfg, "--c-bar": c.bar } as React.CSSProperties}
             onClick={() => openSection(sec.id)} onDoubleClick={() => sectionMenu(sec)[0].onSelect()}
             onContextMenu={(e) => openMenu(e, sectionMenu(sec))}>
+            {on && <span className="tab-dot" aria-hidden="true" />}
             {sec.title}
           </button>
         );
