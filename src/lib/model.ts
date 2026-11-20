@@ -15,6 +15,8 @@ export interface Item {
   pinned?: boolean;
   /** Pages only: picked when the page is created, never changed. */
   layout?: "flowing" | "canvas";
+  /** Sections only: how the page list is ordered. Default "manual" = your own drag order. */
+  pageSort?: "manual" | "edited" | "created" | "title";
   trashedAt?: number | null;
   createdAt: number;
 }

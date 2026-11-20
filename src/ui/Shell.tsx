@@ -9,6 +9,7 @@ import { PageView } from "./PageView";
 import { Settings } from "./Settings";
 import { Icon } from "./icons";
 import { ItemMark, pickIcon } from "./IconPicker";
+import { Sortable, SortableList, moveBy } from "./sortable";
 import { ask, openMenu, openMenuAt, type MenuItem } from "./overlays";
 
 const useNarrow = () => {
@@ -22,9 +23,12 @@ const useNarrow = () => {
   return narrow;
 };
 
-function sectionMenu(sec: ItemRow): MenuItem[] {
+function sectionMenu(sec: ItemRow, siblings: string[] = []): MenuItem[] {
+  const i = siblings.indexOf(sec.id);
   return [
-    { label: "Rename or change color…", onSelect: async () => { const r = await ask("Section", sec.title, "Save", solid(sec.color)); if (r) await updateItem(sec.id, { title: r.text, color: r.color }); } },
+    ...(i > 0 ? [{ label: "Move left", onSelect: () => moveBy(siblings, sec.id, -1) }] : []),
+    ...(i >= 0 && i < siblings.length - 1 ? [{ label: "Move right", onSelect: () => moveBy(siblings, sec.id, 1) }] : []),
+    { label: "Rename or change color…", separatorBefore: i >= 0 && siblings.length > 1, onSelect: async () => { const r = await ask("Section", sec.title, "Save", solid(sec.color)); if (r) await updateItem(sec.id, { title: r.text, color: r.color }); } },
     { label: "Icon or image…", onSelect: () => pickIcon(sec) },
     { label: "Delete", danger: true, separatorBefore: true, onSelect: () => void deleteItem(sec) }
   ];
@@ -33,21 +37,29 @@ function sectionMenu(sec: ItemRow): MenuItem[] {
 function Tabs({ notebookId }: { notebookId: string }) {
   const app = useApp();
   const secs = children(notebookId, "section", app);
+  const ids = secs.map((x) => x.id);
   return (
     <div className="tabs" role="tablist" aria-label="Sections">
-      {secs.map((sec) => {
-        const c = sectionPalette(sec.color);
-        const on = app.nav.sectionId === sec.id;
-        return (
-          <button key={sec.id} role="tab" aria-selected={on} className={`tab${on ? " on" : ""}`}
-            style={{ "--c-bg": c.bg, "--c-fg": c.fg, "--c-dbg": c.dbg, "--c-dfg": c.dfg, "--c-bar": c.bar, "--c-dbar": c.dbar } as React.CSSProperties}
-            onClick={() => openSection(sec.id)} onDoubleClick={() => sectionMenu(sec)[0].onSelect()}
-            onContextMenu={(e) => openMenu(e, sectionMenu(sec))}>
-            {sec.emoji || sec.image ? <ItemMark item={sec} fallback={null} /> : on && <span className="tab-dot" aria-hidden="true" />}
-            {sec.title}
-          </button>
-        );
-      })}
+      <SortableList ids={ids} axis="x">
+        {secs.map((sec) => {
+          const c = sectionPalette(sec.color);
+          const on = app.nav.sectionId === sec.id;
+          return (
+            <Sortable key={sec.id} id={sec.id}>
+              {({ ref, style, dragProps, dragging }) => (
+                <button ref={ref} {...dragProps} role="tab" aria-selected={on} className={`tab${on ? " on" : ""}${dragging ? " dragging" : ""}`}
+                  title="Drag to reorder"
+                  style={{ ...style, "--c-bg": c.bg, "--c-fg": c.fg, "--c-dbg": c.dbg, "--c-dfg": c.dfg, "--c-bar": c.bar, "--c-dbar": c.dbar } as React.CSSProperties}
+                  onClick={() => openSection(sec.id)} onDoubleClick={() => { const m = sectionMenu(sec); m.find((x) => x.label.startsWith("Rename"))!.onSelect(); }}
+                  onContextMenu={(e) => openMenu(e, sectionMenu(sec, ids))}>
+                  {sec.emoji || sec.image ? <ItemMark item={sec} fallback={null} /> : on && <span className="tab-dot" aria-hidden="true" />}
+                  {sec.title}
+                </button>
+              )}
+            </Sortable>
+          );
+        })}
+      </SortableList>
       <button className="tab add" aria-label="New section" title="New section" onClick={() => void newSection(notebookId)}>{Icon.plus()}</button>
     </div>
   );

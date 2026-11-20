@@ -338,3 +338,13 @@ emoji-picker { width: 100%; height: 380px; --border-radius: 10px; --border-color
 .page-body .selectedCell::after { content: ""; position: absolute; inset: 0; background: var(--accent-soft); pointer-events: none; }
 .page-body .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: -2px; width: 4px; background: var(--accent); pointer-events: none; }
 .page-body.resize-cursor, .ProseMirror.resize-cursor { cursor: col-resize; }
+
+/* ---------- ordering ---------- */
+.tab.dragging, .page-row.dragging { opacity: .85; box-shadow: var(--shadow); cursor: grabbing; }
+.page-row.dragging { background: var(--surface); }
+.pinned-h { display: flex; align-items: center; gap: 7px; width: 100%; padding: 8px 10px 6px; font-size: 12px; font-weight: 600; color: var(--muted); border-radius: 6px; }
+.pinned-h:hover { background: var(--hover); }
+.pinned-h .n { font-weight: 400; color: var(--faint); }
+.pinned-h .pin-mark { margin: 0; }
+.pages-div { height: 1px; background: var(--line); margin: 6px 8px; }
+.sort-note { font-size: 11.5px; color: var(--faint); padding: 8px 10px; margin: 0; }

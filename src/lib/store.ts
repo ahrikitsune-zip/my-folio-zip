@@ -320,6 +320,26 @@ export async function updateItem(id: string, patch: Partial<Item>) {
   await write(id, { type: "item", item });
 }
 
+/** Save a new order for siblings: positions 1..n in the order given (only changed ones are written). */
+export async function reorder(ids: string[]) {
+  for (let i = 0; i < ids.length; i++) {
+    const it = getItem(ids[i]);
+    if (it && it.order !== i + 1) await updateItem(ids[i], { order: i + 1 });
+  }
+}
+/** When a page (its title, settings or text) last changed. */
+export function editedAt(pageId: string, state = s) {
+  return Math.max(state.recs.get(pageId)?.updatedAt ?? 0, state.recs.get(contentId(pageId))?.updatedAt ?? 0);
+}
+/** Pages of a section in the order the section asks for. */
+export function sortedPages(parentId: string, sort: Item["pageSort"] = "manual", state = s) {
+  const list = children(parentId, "page", state);
+  if (sort === "edited") return [...list].sort((a, b) => editedAt(b.id, state) - editedAt(a.id, state));
+  if (sort === "created") return [...list].sort((a, b) => b.createdAt - a.createdAt);
+  if (sort === "title") return [...list].sort((a, b) => (a.title || "Untitled page").localeCompare(b.title || "Untitled page", undefined, { sensitivity: "base", numeric: true }));
+  return list;
+}
+
 export const trashItem = (id: string) => updateItem(id, { trashedAt: Date.now() });
 export const restoreItem = (id: string) => updateItem(id, { trashedAt: null });
 
