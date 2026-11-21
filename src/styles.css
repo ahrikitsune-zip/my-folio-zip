@@ -398,13 +398,15 @@ emoji-picker { width: 100%; height: 380px; --border-radius: 10px; --border-color
 
 /* The bar above a table while you're in it, and the column ⋮ button. */
 .table-bar { position: absolute; z-index: 6; transform: translateY(calc(-100% - 8px)); display: flex; flex-wrap: wrap; align-items: center; gap: 1px; padding: 3px;
-  background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
-.table-bar .tb-btn { width: 30px; height: 30px; }
-.table-bar .tb-btn.danger { color: var(--danger, #A3364F); }
+  background: var(--page-bg); color: var(--page-fg); border: 1px solid var(--page-line, var(--line)); border-radius: 10px; box-shadow: 0 6px 20px rgba(20,20,40,.14), 0 1px 3px rgba(20,20,40,.08); }
+.table-bar .tb-btn { width: 30px; height: 30px; color: var(--page-fg); }
+.table-bar .tb-sep { background: var(--page-line, var(--line)); }
+.table-bar .tb-btn.danger { color: #A3364F; }
+:root[data-page="dark"] .table-bar .tb-btn.danger { color: var(--danger); }
 .table-bar .tb-sep { height: 18px; }
 .table-bar .tb-btn .swatch-bar { stroke: var(--swatch, var(--line)); }
-.col-menu-btn { position: absolute; z-index: 5; width: 28px; height: 18px; display: grid; place-items: center; border-radius: 6px; background: var(--surface); color: var(--fg); box-shadow: 0 0 0 1px var(--line); opacity: .9; }
-.col-menu-btn:hover { opacity: 1; background: var(--hover); }
+.col-menu-btn { position: absolute; z-index: 5; width: 28px; height: 18px; display: grid; place-items: center; border-radius: 6px; background: var(--page-bg); color: var(--page-fg); box-shadow: 0 0 0 1px var(--page-line, var(--line)), 0 2px 6px rgba(20,20,40,.1); }
+.col-menu-btn:hover { background: color-mix(in srgb, var(--page-fg) 8%, var(--page-bg)); }
 
 /* Table style dialog */
 .tstyle-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
