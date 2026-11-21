@@ -148,7 +148,7 @@ svg { flex: none; display: block; }
 
 /* The page fills the window exactly, so an empty or short page doesn't scroll. Long pages get
    some room after the last line (part of the same padding), and clicking below the text goes to its end. */
-.page { max-width: 760px; margin: 0 auto; padding: 32px 40px 30vh; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
+.page { position: relative; max-width: 760px; margin: 0 auto; padding: 32px 40px 30vh; min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; }
 .page-body-wrap { flex: 1; display: flex; flex-direction: column; }
 .page.w-wide { max-width: 1080px; margin: 0; padding-left: 56px; padding-right: 56px; }
 .page.w-full { max-width: none; margin: 0; padding-left: 56px; padding-right: 56px; }
@@ -381,3 +381,45 @@ emoji-picker { width: 100%; height: 380px; --border-radius: 10px; --border-color
   .help-tips li.kv { grid-template-columns: minmax(0, max-content) 1fr; gap: 10px; }
   .help-k { max-width: 46vw; }
 }
+
+/* Table styles. --tc is the table color (theme accent unless you pick one); tints mix it into the page. */
+.page-body table { --tc: var(--accent); --tc-fg: var(--accent-fg); --tint: color-mix(in srgb, var(--tc) 12%, var(--page-bg)); --tint2: color-mix(in srgb, var(--tc) 6%, var(--page-bg)); }
+.page-body table[data-fit="auto"] { width: auto; }
+.page-body table[data-tstyle="striped"] th { background: var(--tc); color: var(--tc-fg); border-color: color-mix(in srgb, var(--tc) 80%, var(--page-bg)); }
+.page-body table[data-tstyle="striped"] td { border-color: color-mix(in srgb, var(--tc) 16%, var(--page-bg)); }
+.page-body table[data-tstyle="striped"] tr:nth-child(even) td { background: var(--tint2); }
+.page-body table[data-tstyle="soft"] th { background: color-mix(in srgb, var(--tc) 30%, var(--page-bg)); border-color: var(--page-bg); }
+.page-body table[data-tstyle="soft"] td { background: var(--tint); border-color: var(--page-bg); border-width: 2px; }
+.page-body table[data-tstyle="soft"] th { border-width: 2px; }
+.page-body table[data-tstyle="plain"] th, .page-body table[data-tstyle="plain"] td { border-color: transparent; }
+.page-body table[data-tstyle="plain"] th { background: var(--tint); }
+.page-body table[data-tstyle="plain"] tr + tr td { border-top-color: color-mix(in srgb, var(--page-line) 60%, transparent); }
+.page-body td[data-bg], .page-body th[data-bg] { background-clip: padding-box; }
+
+/* The bar above a table while you're in it, and the column ⋮ button. */
+.table-bar { position: absolute; z-index: 6; transform: translateY(calc(-100% - 8px)); display: flex; flex-wrap: wrap; align-items: center; gap: 1px; padding: 3px;
+  background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
+.table-bar .tb-btn { width: 30px; height: 30px; }
+.table-bar .tb-btn.danger { color: var(--danger, #A3364F); }
+.table-bar .tb-sep { height: 18px; }
+.table-bar .tb-btn .swatch-bar { stroke: var(--swatch, var(--line)); }
+.col-menu-btn { position: absolute; z-index: 5; width: 28px; height: 18px; display: grid; place-items: center; border-radius: 6px; background: var(--surface); color: var(--fg); box-shadow: 0 0 0 1px var(--line); opacity: .9; }
+.col-menu-btn:hover { opacity: 1; background: var(--hover); }
+
+/* Table style dialog */
+.tstyle-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.tstyle-card { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; text-align: left; }
+.tstyle-card.on { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); font-weight: 600; }
+.tstyle-mini { --tc: var(--accent); display: grid; grid-template-columns: repeat(3, 1fr); height: 42px; border-radius: 4px; overflow: hidden; background: #fff; }
+.tstyle-mini i { border-right: 1px solid rgba(0,0,0,.08); border-bottom: 1px solid rgba(0,0,0,.08); }
+.tstyle-mini.s-lines i:nth-child(-n+3) { background: rgba(0,0,0,.05); }
+.tstyle-mini.s-striped i:nth-child(-n+3) { background: var(--tc); }
+.tstyle-mini.s-striped i:nth-child(n+7) { background: color-mix(in srgb, var(--tc) 10%, #fff); }
+.tstyle-mini.s-soft i { background: color-mix(in srgb, var(--tc) 12%, #fff); border-color: #fff; border-width: 0 2px 2px 0; border-style: solid; }
+.tstyle-mini.s-soft i:nth-child(-n+3) { background: color-mix(in srgb, var(--tc) 32%, #fff); }
+.tstyle-mini.s-plain i { border: 0; }
+.tstyle-mini.s-plain i:nth-child(-n+3) { background: color-mix(in srgb, var(--tc) 12%, #fff); }
+.tstyle .swatches { align-items: center; }
+.tstyle .swatches .swatch-auto, .tstyle .swatches .swatch-more { width: auto; min-width: 28px; padding: 0 9px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--bg); color: var(--fg); }
+.tstyle .chk { margin: 8px 0; }
+.tstyle .row.end { margin-top: 14px; }

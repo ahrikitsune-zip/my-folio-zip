@@ -75,8 +75,12 @@ const TOPICS: Topic[] = [
   {
     id: "tables", title: "Tables",
     tips: [
-      { t: "The table button adds a 3 × 3 table with a header row." },
-      { t: "With the cursor in a table, the same button opens the table menu: add or delete rows and columns, header row on or off, merge or split cells." },
+      { t: "The table button in the toolbar adds a 3 × 3 table with a header row." },
+      { t: "While the cursor is in a table, a table bar shows above it: add or delete rows and columns, merge or split cells, cell color, alignment, sort, style, delete." },
+      { t: "The ••• on top of a column has that column's options: insert left or right, sort, align, color, delete." },
+      { t: "Sort puts numbers in number order (2 before 10) and keeps the header row on top. Empty cells go last." },
+      { t: "Table style and options: Lines, Striped rows, Soft colored or No lines, a table color, a header row or column, and fit to page width." },
+      { t: "Select several cells by dragging across them, then color or align them all at once." },
       { t: "Drag a column's edge to make it wider or narrower." },
       { k: "Tab", t: "Next cell. In the last cell it adds a new row" },
       { t: "Deleting a whole table asks first, and Ctrl+Z brings it back." }

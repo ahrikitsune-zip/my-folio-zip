@@ -16,14 +16,14 @@ const OUT = process.env.OUT || require("os").tmpdir(), log = (...a) => console.l
   await p.keyboard.type("Reading tracker"); await p.keyboard.press("Enter");
   await p.keyboard.type("Books this month:");
   await p.keyboard.press("Enter");
-  await p.getByRole("button", { name: "Table" }).click();
+  await p.getByRole("button", { name: "Table", exact: true }).click();
   const body = p.locator(".page-body");
   log("table:", await body.locator("table").count(), "rows", await body.locator("tr").count(), "cols", await body.locator("tr").first().locator("th,td").count());
   for (const t of ["Book", "Author", "Status"]) { await p.keyboard.type(t); await p.keyboard.press("Tab"); }
   for (const t of ["Emma", "Austen", "Reading"]) { await p.keyboard.type(t); await p.keyboard.press("Tab"); }
-  await p.getByRole("button", { name: "Table" }).click();
+  await p.getByRole("button", { name: "Table", exact: true }).click();
   await p.getByRole("menuitem", { name: "Add column right" }).click();
-  await p.getByRole("button", { name: "Table" }).click();
+  await p.getByRole("button", { name: "Table", exact: true }).click();
   await p.getByRole("menuitem", { name: "Add row below" }).click();
   log("after add: rows", await body.locator("tr").count(), "cols", await body.locator("tr").first().locator("th,td").count(), "| header cells:", await body.locator("th").count());
   await p.waitForTimeout(800);
@@ -31,7 +31,7 @@ const OUT = process.env.OUT || require("os").tmpdir(), log = (...a) => console.l
   log("after reload: rows", await body.locator("tr").count(), "| first row:", (await body.locator("tr").first().innerText()).replace(/\s+/g, " ").trim());
   await p.screenshot({ path: OUT + "/table.png", clip: { x: 260, y: 0, width: 850, height: 420 } });
   await body.locator("td").first().click();
-  await p.getByRole("button", { name: "Table" }).click();
+  await p.getByRole("button", { name: "Table", exact: true }).click();
   await p.getByRole("menuitem", { name: "Delete table…" }).click();
   log("asks before deleting table:", await p.getByRole("dialog", { name: "Delete this table?" }).isVisible());
   await p.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();

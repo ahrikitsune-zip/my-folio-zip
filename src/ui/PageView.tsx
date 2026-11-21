@@ -7,7 +7,8 @@ import { Color, TextStyle } from "@tiptap/extension-text-style";
 import { Highlight } from "@tiptap/extension-highlight";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
-import { TableKit } from "@tiptap/extension-table";
+import { tableExtensions } from "./editor/tables";
+import { TableBar } from "./editor/TableBar";
 import { useApp, getItem, pageDoc, setPageDoc, updateItem } from "../lib/store";
 import type { DocJSON } from "../lib/model";
 import { usePrefs } from "../lib/prefs";
@@ -26,7 +27,7 @@ const extensions = [
   Details.configure({ persist: true, HTMLAttributes: { class: "toggle" } }),
   DetailsSummary,
   DetailsContent,
-  TableKit.configure({ table: { resizable: true, cellMinWidth: 80 } }),
+  ...tableExtensions,
   FoldHeadings,
 ];
 
@@ -150,6 +151,7 @@ export function PageView() {
             }} />
           <div className="page-meta">{created}</div>
           <EditorContent editor={editor} className="page-body-wrap" />
+          {editor && <TableBar editor={editor} />}
         </article>
       </div>
     </>

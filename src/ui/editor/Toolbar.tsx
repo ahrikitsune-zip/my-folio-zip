@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";
 import { confirmBox, openDialog, openMenuAt, type MenuItem } from "../overlays";
 import { ColorPicker } from "../ColorPicker";
+import { openTableStyle } from "./TableBar";
 
 const S = ({ children }: { children: ReactNode }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -64,6 +65,7 @@ function tableMenu(editor: Editor): MenuItem[] {
     { label: "Add column right", onSelect: () => c().addColumnAfter().run() },
     { label: "Header row on/off", separatorBefore: true, onSelect: () => c().toggleHeaderRow().run() },
     { label: "Merge or split cells", onSelect: () => c().mergeOrSplit().run() },
+    { label: "Table style and options…", separatorBefore: true, onSelect: () => openTableStyle(editor) },
     { label: "Delete row", separatorBefore: true, danger: true, onSelect: () => c().deleteRow().run() },
     { label: "Delete column", danger: true, onSelect: () => c().deleteColumn().run() },
     { label: "Delete table…", danger: true, onSelect: async () => { if (await confirmBox("Delete this table?", "The whole table and everything in it will be removed. You can undo with Ctrl+Z.")) c().deleteTable().run(); } }

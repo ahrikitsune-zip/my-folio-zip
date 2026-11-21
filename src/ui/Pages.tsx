@@ -24,7 +24,7 @@ export async function newPage(sectionId: string, parentPageId?: string) {
   focusTitle();
 }
 
-function pageMenu(p: ItemRow, sectionId: string, siblings: string[], manual: boolean): MenuItem[] {
+function pageMenu(p: ItemRow, sectionId: string, siblings: string[], manual: boolean, onNavigate: () => void): MenuItem[] {
   const isSub = getItem(p.parentId)?.kind === "page";
   const i = siblings.indexOf(p.id);
   const moves: MenuItem[] = manual ? [
@@ -32,7 +32,7 @@ function pageMenu(p: ItemRow, sectionId: string, siblings: string[], manual: boo
     ...(i >= 0 && i < siblings.length - 1 ? [{ label: "Move down", onSelect: () => moveBy(siblings, p.id, 1) }] : [])
   ] : [];
   return [
-    ...(!isSub ? [{ label: "Add sub-page", onSelect: () => void newPage(sectionId, p.id) }] : []),
+    ...(!isSub ? [{ label: "Add sub-page", onSelect: () => { onNavigate(); void newPage(sectionId, p.id); } }] : []),
     { label: "Rename…", onSelect: async () => { const r = await ask("Rename page", p.title || "Untitled page"); if (r) await updateItem(p.id, { title: r.text }); } },
     { label: "Icon or image…", onSelect: () => pickIcon(p) },
     { label: p.pinned ? "Unpin" : "Pin to top", onSelect: () => void updateItem(p.id, { pinned: !p.pinned }) },
@@ -41,10 +41,10 @@ function pageMenu(p: ItemRow, sectionId: string, siblings: string[], manual: boo
   ];
 }
 
-function PageRow({ p, sub, sectionId, siblings, manual, current, onOpen }: {
-  p: ItemRow; sub?: boolean; sectionId: string; siblings: string[]; manual: boolean; current: boolean; onOpen: () => void;
+function PageRow({ p, sub, sectionId, siblings, manual, current, onOpen, onNavigate }: {
+  p: ItemRow; sub?: boolean; sectionId: string; siblings: string[]; manual: boolean; current: boolean; onOpen: () => void; onNavigate: () => void;
 }) {
-  const menu = () => pageMenu(p, sectionId, siblings, manual);
+  const menu = () => pageMenu(p, sectionId, siblings, manual, onNavigate);
   return (
     <Sortable id={p.id}>
       {({ ref, style, dragProps, dragging }) => (
@@ -90,10 +90,10 @@ export function PagesPanel({ mode, onNavigate }: { mode: PanelMode; onNavigate: 
           const subIds = subs.map((x) => x.id);
           return (
             <div key={p.id}>
-              <PageRow p={p} sectionId={sectionId!} siblings={ids} manual={manual} current={app.nav.pageId === p.id} onOpen={() => open(p.id)} />
+              <PageRow p={p} sectionId={sectionId!} siblings={ids} manual={manual} current={app.nav.pageId === p.id} onOpen={() => open(p.id)} onNavigate={onNavigate} />
               {subs.length > 0 && (
                 <SortableList ids={subIds} axis="y" disabled={!manual}>
-                  {subs.map((sp) => <PageRow key={sp.id} p={sp} sub sectionId={sectionId!} siblings={subIds} manual={manual} current={app.nav.pageId === sp.id} onOpen={() => open(sp.id)} />)}
+                  {subs.map((sp) => <PageRow key={sp.id} p={sp} sub sectionId={sectionId!} siblings={subIds} manual={manual} current={app.nav.pageId === sp.id} onOpen={() => open(sp.id)} onNavigate={onNavigate} />)}
                 </SortableList>
               )}
             </div>
@@ -117,7 +117,7 @@ export function PagesPanel({ mode, onNavigate }: { mode: PanelMode; onNavigate: 
       </div>
       {sectionId ? (
         <div className="pages-scroll">
-          <button className="add-row accent" onClick={() => void newPage(sectionId)}>{Icon.plus()} Add page</button>
+          <button className="add-row accent" onClick={() => { onNavigate(); void newPage(sectionId); }}>{Icon.plus()} Add page</button>
           {pinned.length > 0 && (
             <>
               <button className="pinned-h" aria-expanded={pinnedOpen}
