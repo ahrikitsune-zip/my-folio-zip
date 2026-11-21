@@ -16,6 +16,7 @@ export const Icon = {
   close: () => <I><path d="M6 6l12 12M18 6 6 18" /></I>,
   lock: () => <I><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></I>,
   cloud: () => <I><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5z" /></I>,
+  help: () => <I size={18}><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6" /><path d="M12 17.2v.1" /></I>,
   home: () => <I><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" /></I>
 };
 

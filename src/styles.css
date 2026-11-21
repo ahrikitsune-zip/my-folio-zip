@@ -352,3 +352,32 @@ emoji-picker { width: 100%; height: 380px; --border-radius: 10px; --border-color
 .pinned-h .pin-mark { margin: 0; }
 .pages-div { height: 1px; background: var(--line); margin: 6px 8px; }
 .sort-note { font-size: 11.5px; color: var(--faint); padding: 8px 10px; margin: 0; }
+
+/* Help & tips */
+.modal.help { width: min(760px, 100%); height: min(600px, calc(100% - 32px)); display: flex; flex-direction: column; padding: 18px 20px 0; overflow: hidden; }
+.help-head h3 { margin: 0; }
+.modal.help .help-search { margin: 12px 0 10px; }
+.help-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 210px 1fr; gap: 14px; }
+.help-topics { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; padding-bottom: 16px; }
+.help-topics button { text-align: left; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; color: var(--fg); }
+.help-topics button:hover { background: var(--hover); }
+.help-topics button.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.help-content { overflow-y: auto; padding: 0 4px 18px 2px; }
+.help-content section + section { margin-top: 6px; }
+.help-content h4 { margin: 6px 0 8px; }
+.help-intro, .help-none { margin: 0 0 8px; font-size: 13.5px; }
+.help-tips { list-style: none; margin: 0; padding: 0; }
+.help-tips li { padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+.help-tips li:last-child { border-bottom: 0; }
+.help-tips li.kv { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: baseline; }
+.help-k { display: flex; flex-wrap: wrap; gap: 4px; align-items: baseline; }
+.help-k .or { font-size: 12px; color: var(--muted); }
+.help-k kbd { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--bg); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 2px 7px; white-space: nowrap; color: var(--fg); }
+@media (max-width: 640px) {
+  .modal.help { height: calc(100% - 32px); padding: 16px 16px 0; }
+  .help-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; gap: 8px; }
+  .help-topics { flex-direction: row; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .help-topics button { white-space: nowrap; flex: none; background: var(--bg); }
+  .help-tips li.kv { grid-template-columns: minmax(0, max-content) 1fr; gap: 10px; }
+  .help-k { max-width: 46vw; }
+}

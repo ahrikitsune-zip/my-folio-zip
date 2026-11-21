@@ -1,0 +1,182 @@
+// Help & tips: short topics with a search box. Opened with the "?" button at the top, or Ctrl+/.
+// Only lists things Folio can do today — add tips here as features arrive.
+import { useMemo, useState } from "react";
+import { Icon } from "./icons";
+
+const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+/** Show shortcuts the way this keyboard labels them. */
+const keys = (k: string) => (MAC ? k.replace(/Ctrl/g, "⌘").replace(/Alt/g, "⌥") : k);
+
+/** One tip: an optional key or typed marker (shown as a key chip), then what it does. */
+interface Tip { k?: string; t: string }
+interface Topic { id: string; title: string; intro?: string; tips: Tip[] }
+
+const TOPICS: Topic[] = [
+  {
+    id: "start", title: "Getting started",
+    tips: [
+      { t: "Notebooks are on the left. A notebook can hold other notebooks, as deep as you like." },
+      { t: "Sections are the colored tabs above the page. Each notebook has its own sections." },
+      { t: "Pages are on the right. A page can have sub-pages, one level deep." },
+      { t: "Folio opens on the last page you had open, on any of your devices." },
+      { t: "Pinned and Recent at the top of the left panel take you back to pages quickly." },
+      { t: "Everything saves as you type. There is no Save button." }
+    ]
+  },
+  {
+    id: "typing", title: "Writing faster", intro: "Type these at the start of a line, then a space:",
+    tips: [
+      { k: "#", t: "Big heading" }, { k: "##", t: "Medium heading" }, { k: "###", t: "Small heading" },
+      { k: "-", t: "Bulleted list" }, { k: "1.", t: "Numbered list" }, { k: "[ ]", t: "Checklist" },
+      { k: ">", t: "Quote" }, { k: "```", t: "Code block (no space needed)" }, { k: "---", t: "Divider line (no space needed)" },
+      { k: "**bold**", t: "Type it around words for bold" }, { k: "*italic*", t: "Italic" }, { k: "~~strike~~", t: "Strikethrough" },
+      { k: "==text==", t: "Highlight" }, { k: "`code`", t: "Inline code" },
+      { t: "Web addresses turn into links by themselves." }
+    ]
+  },
+  {
+    id: "keys", title: "Keyboard shortcuts",
+    tips: [
+      { k: "Ctrl B / I / U", t: "Bold, italic, underline" }, { k: "Ctrl Shift S", t: "Strikethrough" },
+      { k: "Ctrl Shift H", t: "Highlight" }, { k: "Ctrl E", t: "Inline code" },
+      { k: "Ctrl Alt 1 / 2 / 3", t: "Big, medium or small heading" }, { k: "Ctrl Alt 0", t: "Back to normal text" },
+      { k: "Ctrl Shift 8", t: "Bulleted list" }, { k: "Ctrl Shift 7", t: "Numbered list" }, { k: "Ctrl Shift 9", t: "Checklist" },
+      { k: "Ctrl Shift B", t: "Quote" }, { k: "Ctrl Alt C", t: "Code block" },
+      { k: "Tab", t: "Indent a list item, or go to the next table cell" }, { k: "Shift Tab", t: "Outdent, or go back a table cell" },
+      { k: "Shift Enter", t: "New line without starting a new paragraph" },
+      { k: "Ctrl Z", t: "Undo" }, { k: "Ctrl Y  or  Ctrl Shift Z", t: "Redo" },
+      { k: "Ctrl C / X / V", t: "Copy, cut, paste" }, { k: "Ctrl A", t: "Select the whole page" },
+      { k: "Enter in the title", t: "Jump into the page" },
+      { k: "Ctrl \\", t: "Show or hide notebooks" }, { k: "Ctrl ]", t: "Show or hide pages" },
+      { k: "Ctrl /", t: "Open this help" }, { k: "Esc", t: "Close menus and dialogs" }
+    ]
+  },
+  {
+    id: "toolbar", title: "Toolbar buttons",
+    tips: [
+      { k: "H", t: "Heading or normal text, plus Expand all and Collapse all" },
+      { k: "A", t: "Text color. The bar under it shows the color in use" },
+      { t: "The highlighter works the same way, with its own color bar." },
+      { t: "Colors you save in the color picker show up on all your devices." },
+      { t: "When the window is narrow, buttons that don't fit move into the ••• menu." },
+      { t: "Hold the pointer on any button to see its name and shortcut." }
+    ]
+  },
+  {
+    id: "fold", title: "Folding and toggles",
+    tips: [
+      { t: "Point at a heading and click the small arrow on its left to fold away everything under it." },
+      { t: "A folded heading shows how many blocks it is hiding." },
+      { t: "The H button has Expand all and Collapse all for the whole page." },
+      { t: "The toggle button adds a block with a title line you click to open or close." },
+      { t: "Folds and open toggles are saved and sync to your other devices." }
+    ]
+  },
+  {
+    id: "tables", title: "Tables",
+    tips: [
+      { t: "The table button adds a 3 × 3 table with a header row." },
+      { t: "With the cursor in a table, the same button opens the table menu: add or delete rows and columns, header row on or off, merge or split cells." },
+      { t: "Drag a column's edge to make it wider or narrower." },
+      { k: "Tab", t: "Next cell. In the last cell it adds a new row" },
+      { t: "Deleting a whole table asks first, and Ctrl+Z brings it back." }
+    ]
+  },
+  {
+    id: "organize", title: "Notebooks, sections and pages",
+    tips: [
+      { t: "Right-click anything (or use its ••• button) for its menu: rename, color, icon, pin, delete." },
+      { t: "Double-click a section tab to rename it or change its color." },
+      { t: "Icon or image… puts an emoji or a small picture in place of the color dot." },
+      { t: "Drag section tabs left or right, and pages up or down, to put them in your own order." },
+      { t: "On a phone or tablet: press and hold, then drag." },
+      { t: "The ↑↓ button on the page list sorts by My order, Last edited, Date created or Title." },
+      { t: "Pin to top keeps a page in the Pinned group at the top of the list." },
+      { t: "Deleting always asks first, and an Undo button shows for a few seconds after." }
+    ]
+  },
+  {
+    id: "look", title: "Themes and page width",
+    tips: [
+      { t: "Settings (bottom of the left panel) has eight themes, each with a light and a dark look." },
+      { t: "Light or dark can follow your device, or stay fixed." },
+      { t: "The note page stays white in dark mode. Turn on Dark note page to darken it too." },
+      { t: "Page width: Comfortable, Wide or Full." },
+      { t: "Pin, unpin or hide each side panel with the buttons at its top. Unpinned panels slide out when you point at the edge." }
+    ]
+  },
+  {
+    id: "sync", title: "Sync, passphrase and recovery code",
+    tips: [
+      { t: "Your notes are encrypted on your device with your passphrase before they go to Google Drive. Nobody else can read them, not even Google." },
+      { t: "They sync to a Folio folder in your Drive. The chip at the top of the left panel shows the sync state." },
+      { t: "Google sign-in lasts about an hour. When it runs out, your notes keep saving on the device; tap Sign in to sync to catch up." },
+      { t: "Forgot your passphrase? Use your recovery code on the unlock screen, then choose a new passphrase." },
+      { t: "Without the passphrase or the recovery code, nobody can get your notes back. Keep the code somewhere safe." },
+      { t: "Lock now (in Settings) locks Folio on this device until you enter the passphrase again." }
+    ]
+  },
+  {
+    id: "phone", title: "On a phone or tablet",
+    tips: [
+      { t: "The buttons at the top open notebooks and pages as drawers." },
+      { t: "The toolbar sits above the keyboard. Tap ••• for the buttons that don't fit." },
+      { t: "Install Folio from the browser menu (Add to home screen) for full screen and offline use." }
+    ]
+  }
+];
+
+const norm = (s: string) => s.toLowerCase();
+
+export function Help({ onClose }: { onClose: () => void }) {
+  const [topic, setTopic] = useState(TOPICS[0].id);
+  const [q, setQ] = useState("");
+  const query = norm(q.trim());
+
+  const results = useMemo(() => {
+    if (!query) return null;
+    return TOPICS.map((tp) => ({
+      ...tp,
+      tips: norm(tp.title).includes(query) ? tp.tips : tp.tips.filter((x) => norm(`${x.k ?? ""} ${keys(x.k ?? "")} ${x.t}`).includes(query))
+    })).filter((tp) => tp.tips.length);
+  }, [query]);
+
+  const shown = results ?? TOPICS.filter((tp) => tp.id === topic);
+
+  return (
+    <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+      <div className="modal help" role="dialog" aria-modal="true" aria-label="Help and tips">
+        <div className="row help-head">
+          <h3>Help &amp; tips</h3><span className="sp" />
+          <button className="ibtn" aria-label="Close help" onClick={onClose}>{Icon.close()}</button>
+        </div>
+        <input className="help-search" type="search" placeholder="Search help" aria-label="Search help" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+        <div className="help-body">
+          <nav className="help-topics" aria-label="Help topics">
+            {TOPICS.map((tp) => (
+              <button key={tp.id} className={!results && tp.id === topic ? "on" : ""} aria-current={!results && tp.id === topic ? "true" : undefined}
+                onClick={() => { setQ(""); setTopic(tp.id); }}>{tp.title}</button>
+            ))}
+          </nav>
+          <div className="help-content">
+            {results && results.length === 0 && <p className="help-none">Nothing found for “{q.trim()}”.</p>}
+            {shown.map((tp) => (
+              <section key={tp.id}>
+                <h4>{tp.title}</h4>
+                {tp.intro && !results && <p className="help-intro">{tp.intro}</p>}
+                <ul className="help-tips">
+                  {tp.tips.map((x, i) => (
+                    <li key={i} className={x.k ? "kv" : ""}>
+                      {x.k && <span className="help-k">{keys(x.k).split(/\s{2,}/).map((part, j) => (part === "or" ? <span key={j} className="or">or</span> : <kbd key={j}>{part}</kbd>))}</span>}
+                      <span>{x.t}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

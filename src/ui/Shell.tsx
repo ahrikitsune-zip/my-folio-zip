@@ -7,6 +7,7 @@ import { Sidebar, deleteItem, newSection, notebookMenu } from "./Sidebar";
 import { PagesPanel } from "./Pages";
 import { PageView } from "./PageView";
 import { Settings } from "./Settings";
+import { Help } from "./Help";
 import { Icon } from "./icons";
 import { ItemMark, pickIcon } from "./IconPicker";
 import { Sortable, SortableList, moveBy } from "./sortable";
@@ -83,10 +84,12 @@ export function Shell() {
   const [peek, setPeek] = useState<null | "left" | "right">(null);
   const [drawer, setDrawer] = useState<null | "left" | "right">(null);
   const [settings, setSettings] = useState(false);
+  const [help, setHelp] = useState(false);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
+      if (e.key === "/") { e.preventDefault(); setHelp((h) => !h); return; }
       if (e.key === "\\" || e.key === "]") {
         e.preventDefault();
         const side = e.key === "\\" ? "left" : "right";
@@ -122,6 +125,7 @@ export function Shell() {
             ))}
           </nav>
           <span className="sp" />
+          <button className={`ibtn help-btn${narrow ? " big" : ""}`} aria-label="Help and tips" title="Help & tips (Ctrl+/)" onClick={() => setHelp(true)}>{Icon.help()}</button>
           {narrow && <button className="ibtn big" aria-label="Open pages" onClick={() => setDrawer("right")}>{Icon.page()}</button>}
         </header>
         {app.nav.notebookId ? <Tabs notebookId={app.nav.notebookId} /> : <div className="tabs" />}
@@ -155,6 +159,7 @@ export function Shell() {
       )}
 
       {settings && <Settings onClose={() => setSettings(false)} />}
+      {help && <Help onClose={() => setHelp(false)} />}
     </div>
   );
 }
