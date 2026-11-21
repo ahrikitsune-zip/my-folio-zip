@@ -11,8 +11,8 @@ const S = ({ children }: { children: ReactNode }) => (
 );
 const P = (d: string) => <S><path d={d} /></S>;
 
-const sort = (e: Editor, dir: 1 | -1) => { const err = sortByColumn(e, dir); if (err) showToast(err); };
-const deleteTable = async (e: Editor) => {
+export const sort = (e: Editor, dir: 1 | -1) => { const err = sortByColumn(e, dir); if (err) showToast(err); };
+export const deleteTable = async (e: Editor) => {
   if (await confirmBox("Delete this table?", "The whole table and everything in it will be removed. You can undo with Ctrl+Z.")) e.chain().focus().deleteTable().run();
 };
 
@@ -33,7 +33,7 @@ export function cellColor(e: Editor, column = false) {
   ));
 }
 
-const align = (e: Editor, a: "left" | "center" | "right", column = false) => {
+export const align = (e: Editor, a: "left" | "center" | "right", column = false) => {
   if (column) selectColumn(e);
   e.chain().focus().setCellAttribute("align", a === "left" ? null : a).run();
 };

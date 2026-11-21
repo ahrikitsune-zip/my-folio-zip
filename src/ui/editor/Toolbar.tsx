@@ -30,7 +30,15 @@ const remember = (kind: "color" | "highlight", hex: string) => {
 const currentOf = (e: Editor, kind: "color" | "highlight") =>
   (kind === "color" ? e.getAttributes("textStyle").color : e.getAttributes("highlight").color) as string | undefined;
 
-function pickColor(editor: Editor, kind: "color" | "highlight") {
+/** Apply (or with null, remove) a text color or highlight, remembering it as the last one used. */
+export function applyColor(editor: Editor, kind: "color" | "highlight", hex: string | null) {
+  const c = editor.chain().focus();
+  if (!hex) { (kind === "color" ? c.unsetColor() : c.unsetHighlight()).run(); return; }
+  remember(kind, hex);
+  (kind === "color" ? c.setColor(hex) : c.setHighlight({ color: hex })).run();
+}
+
+export function pickColor(editor: Editor, kind: "color" | "highlight") {
   let picked = currentOf(editor, kind) || last[kind] || (kind === "color" ? "#B46A72" : "#F7E3A1");
   openDialog(kind === "color" ? "Text color" : "Highlight", (close) => (
     <div>

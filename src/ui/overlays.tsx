@@ -2,9 +2,17 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ColorPicker } from "./ColorPicker";
 
-export interface MenuItem { label: string; onSelect: () => void; danger?: boolean; hint?: string; separatorBefore?: boolean }
+export interface MenuItem {
+  label: string; onSelect: () => void; danger?: boolean; hint?: string; separatorBefore?: boolean;
+  /** Greyed out and not clickable. */
+  disabled?: boolean;
+  /** Opens a side menu instead of running onSelect. */
+  sub?: MenuItem[];
+  /** A small note line (not clickable), e.g. a tip at the bottom of the menu. */
+  note?: boolean;
+}
 type Overlay =
-  | { kind: "menu"; x: number; y: number; items: MenuItem[] }
+  | { kind: "menu"; x: number; y: number; items: MenuItem[]; header?: (close: () => void) => ReactNode }
   | { kind: "prompt"; title: string; value: string; confirm: string; color?: string; resolve: (v: { text: string; color?: string } | null) => void }
   | { kind: "confirm"; title: string; body: string; confirm: string; resolve: (ok: boolean) => void }
   | { kind: "custom"; label: string; render: (close: () => void) => ReactNode };
@@ -16,9 +24,9 @@ const emit = () => ls.forEach((l) => l());
 const useOv = () => useSyncExternalStore((l) => { ls.add(l); return () => ls.delete(l); }, () => overlay);
 const useToast = () => useSyncExternalStore((l) => { ls.add(l); return () => ls.delete(l); }, () => toast);
 
-export function openMenu(e: { clientX: number; clientY: number; preventDefault?: () => void }, items: MenuItem[]) {
+export function openMenu(e: { clientX: number; clientY: number; preventDefault?: () => void }, items: MenuItem[], header?: (close: () => void) => ReactNode) {
   e.preventDefault?.();
-  overlay = { kind: "menu", x: e.clientX, y: e.clientY, items };
+  overlay = { kind: "menu", x: e.clientX, y: e.clientY, items, header };
   emit();
 }
 export function openMenuAt(el: HTMLElement, items: MenuItem[]) {
@@ -67,34 +75,72 @@ export function Overlays() {
 function Menu({ ov }: { ov: Extract<Overlay, { kind: "menu" }> }) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x: ov.x, y: ov.y });
+  const [open, setOpen] = useState<number | null>(null);
   useEffect(() => {
     const el = ref.current!;
     const r = el.getBoundingClientRect();
     setPos({ x: Math.max(8, Math.min(ov.x, innerWidth - r.width - 8)), y: Math.max(8, Math.min(ov.y, innerHeight - r.height - 8)) });
-    (el.querySelector("button") as HTMLButtonElement | null)?.focus();
+    (el.querySelector(":scope > div > button:not(:disabled)") as HTMLButtonElement | null)?.focus();
     const away = (e: Event) => { if (!el.contains(e.target as Node)) close(); };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        const bs = [...el.querySelectorAll("button")];
+        const scope = (document.activeElement?.closest(".menu") as HTMLElement | null) ?? el;
+        const bs = [...scope.querySelectorAll<HTMLButtonElement>(":scope > div > button:not(:disabled)")];
         const i = bs.indexOf(document.activeElement as HTMLButtonElement);
         bs[(i + (e.key === "ArrowDown" ? 1 : bs.length - 1)) % bs.length]?.focus();
       }
+      if (e.key === "ArrowRight") (document.activeElement as HTMLElement | null)?.dataset.sub && (document.activeElement as HTMLButtonElement).click();
+      if (e.key === "ArrowLeft") { const owner = document.activeElement?.closest(".menu.sub")?.parentElement?.querySelector("button"); if (owner) { setOpen(null); (owner as HTMLButtonElement).focus(); } }
     };
     setTimeout(() => { addEventListener("pointerdown", away); addEventListener("keydown", key); });
     return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", key); };
   }, [ov]);
   return (
     <div ref={ref} className="menu" role="menu" style={{ left: pos.x, top: pos.y }}>
-      {ov.items.map((it, i) => (
-        <div key={i}>
+      {ov.header?.(close)}
+      <MenuItems items={ov.items} open={open} setOpen={setOpen} />
+    </div>
+  );
+}
+
+function MenuItems({ items, open, setOpen }: { items: MenuItem[]; open: number | null; setOpen: (i: number | null) => void }) {
+  return (
+    <>
+      {items.map((it, i) => (
+        <div key={i} className={it.sub ? "has-sub" : undefined} onMouseEnter={() => setOpen(it.sub ? i : open !== null && items[open]?.sub ? null : open)}>
           {it.separatorBefore && <hr />}
-          <button role="menuitem" className={it.danger ? "danger" : ""} onClick={() => { close(); it.onSelect(); }}>
-            <span>{it.label}</span>{it.hint && <kbd>{it.hint}</kbd>}
-          </button>
+          {it.note ? <p className="menu-note">{it.label}</p> : (
+            <button role="menuitem" className={it.danger ? "danger" : ""} disabled={it.disabled} aria-haspopup={it.sub ? "menu" : undefined} aria-expanded={it.sub ? open === i : undefined}
+              data-sub={it.sub ? "1" : undefined}
+              onClick={(e) => {
+                if (it.sub) { setOpen(i); const b = e.currentTarget; setTimeout(() => (b.parentElement?.querySelector(".menu.sub button:not(:disabled)") as HTMLButtonElement | null)?.focus()); return; }
+                close(); it.onSelect();
+              }}>
+              <span>{it.label}</span>{it.hint && <kbd>{it.hint}</kbd>}{it.sub && <span className="menu-more" aria-hidden="true">›</span>}
+            </button>
+          )}
+          {it.sub && open === i && <SubMenu items={it.sub} />}
         </div>
       ))}
+    </>
+  );
+}
+
+function SubMenu({ items }: { items: MenuItem[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  const [side, setSide] = useState<{ left?: string; right?: string; top: number }>({ left: "100%", top: -5 });
+  useEffect(() => {
+    const el = ref.current!, r = el.getBoundingClientRect();
+    const flip = r.right > innerWidth - 8;
+    const over = r.bottom - (innerHeight - 8);
+    setSide({ ...(flip ? { right: "100%" } : { left: "100%" }), top: -5 - Math.max(0, over) });
+  }, []);
+  return (
+    <div ref={ref} className="menu sub" role="menu" style={side}>
+      <MenuItems items={items} open={open} setOpen={setOpen} />
     </div>
   );
 }

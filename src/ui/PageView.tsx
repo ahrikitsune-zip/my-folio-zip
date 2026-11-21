@@ -9,6 +9,7 @@ import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { tableExtensions } from "./editor/tables";
 import { TableBar } from "./editor/TableBar";
+import { onEditorContextMenu } from "./editor/contextMenu";
 import { useApp, getItem, pageDoc, setPageDoc, updateItem } from "../lib/store";
 import type { DocJSON } from "../lib/model";
 import { usePrefs } from "../lib/prefs";
@@ -83,6 +84,15 @@ export function PageView() {
   });
 
   // Save straight away when leaving a page or closing the app, so the last words are never lost.
+  // Folio's right-click menu in the page text.
+  useEffect(() => {
+    if (!editor) return;
+    const dom = editor.view.dom;
+    const on = (ev: MouseEvent) => onEditorContextMenu(editor, ev);
+    dom.addEventListener("contextmenu", on);
+    return () => dom.removeEventListener("contextmenu", on);
+  }, [editor]);
+
   const flush = (e: Editor | null) => {
     if (!e || !loadedFor.current || !timers.current.body) return;
     clearTimeout(timers.current.body);

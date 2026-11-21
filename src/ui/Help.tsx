@@ -59,7 +59,9 @@ const TOPICS: Topic[] = [
       { t: "The highlighter works the same way, with its own color bar." },
       { t: "Colors you save in the color picker show up on all your devices." },
       { t: "When the window is narrow, buttons that don't fit move into the ••• menu." },
-      { t: "Hold the pointer on any button to see its name and shortcut." }
+      { t: "Hold the pointer on any button to see its name and shortcut." },
+      { t: "Right-click in your text for a menu with quick colors, Format, links, Insert, table options, and moving or deleting a block." },
+      { t: "Shift + right-click opens the browser's own menu instead, with spelling fixes." }
     ]
   },
   {
