@@ -399,32 +399,50 @@ function putRows(editor: Editor, pos: number, table: PMNode, rows: PMNode[], row
 /** Move the cursor's row up (-1) or down (+1). The header row stays first. */
 export function moveRow(editor: Editor, dir: -1 | 1): string | null {
   const t = tableAt(editor);
+  return t ? moveRowTo(editor, t.row + dir) : null;
+}
+
+/** Move the cursor's row so it ends up at row `to` (dragging the row handle). The header row stays first. */
+export function moveRowTo(editor: Editor, to: number): string | null {
+  const t = tableAt(editor);
   if (!t) return null;
   if (hasMerged(t.table)) return MERGED;
   const rows = rowsOf(t.table);
   const first = hasHeaderRow(t.table) ? 1 : 0;
-  const j = t.row + dir;
-  if (t.row < first || j < first || j >= rows.length) return null;
-  [rows[t.row], rows[j]] = [rows[j], rows[t.row]];
-  putRows(editor, t.pos, t.table, rows, j, t.col);
+  if (t.row < first || to < first || to >= rows.length || to === t.row) return null;
+  const [r] = rows.splice(t.row, 1);
+  rows.splice(to, 0, r);
+  putRows(editor, t.pos, t.table, rows, to, t.col);
   return null;
 }
 
 /** Move the cursor's column left (-1) or right (+1). Totals move with it. */
 export function moveColumn(editor: Editor, dir: -1 | 1): string | null {
   const t = tableAt(editor);
+  return t ? moveColumnTo(editor, t.col + dir) : null;
+}
+
+/** Move the cursor's column so it ends up at column `to` (dragging the column handle). Totals move with it. */
+export function moveColumnTo(editor: Editor, to: number): string | null {
+  const t = tableAt(editor);
   if (!t) return null;
   if (hasMerged(t.table)) return MERGED;
-  const j = t.col + dir;
-  if (j < 0 || j >= t.map.width) return null;
+  if (to < 0 || to >= t.map.width || to === t.col) return null;
+  const order = Array.from({ length: t.map.width }, (_, i) => i);
+  order.splice(t.col, 1);
+  order.splice(to, 0, t.col); // order[newIndex] = oldIndex
   const rows = rowsOf(t.table).map((r) => {
     const cells: PMNode[] = []; r.forEach((c) => cells.push(c));
-    [cells[t.col], cells[j]] = [cells[j], cells[t.col]];
-    return r.type.create(r.attrs, Fragment.fromArray(cells));
+    return r.type.create(r.attrs, Fragment.fromArray(order.map((i) => cells[i])));
   });
   const totals = t.table.attrs.totals as Record<string, string> | null;
-  const attrs = totals ? { ...t.table.attrs, totals: { ...totals, [t.col]: totals[j], [j]: totals[t.col] } } : undefined;
-  putRows(editor, t.pos, t.table, rows, t.row, j, attrs);
+  let attrs: Record<string, unknown> | undefined;
+  if (totals) {
+    const next: Record<string, string> = {};
+    order.forEach((old, i) => { if (totals[old] != null) next[i] = totals[old]; });
+    attrs = { ...t.table.attrs, totals: next };
+  }
+  putRows(editor, t.pos, t.table, rows, t.row, to, attrs);
   return null;
 }
 

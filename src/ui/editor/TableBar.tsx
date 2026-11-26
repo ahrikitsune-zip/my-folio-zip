@@ -5,7 +5,7 @@ import { confirmBox, openDialog, openMenuAt, showToast, type MenuItem } from "..
 import { ColorPicker } from "../ColorPicker";
 import { pickerPresets } from "../../lib/themes";
 import {
-  TABLE_STYLES, TOTALS, duplicateColumn, duplicateRow, duplicateTable, hasHeaderColumn, hasHeaderRow, moveColumn, moveRow, selectColumn,
+  TABLE_STYLES, TOTALS, duplicateColumn, duplicateRow, duplicateTable, hasHeaderColumn, hasHeaderRow, moveColumn, moveColumnTo, moveRow, moveRowTo, selectColumn,
   setCellTag, setColumnWidths, setTableFilter, sortByColumn, tableAt, tableFilter, tagsOf, type TableStyle, type Tag, type TotalFn
 } from "./tables";
 import { insertDate } from "./insert";
@@ -276,6 +276,60 @@ export function TableBar({ editor }: { editor: Editor }) {
     return () => ro.disconnect();
   }, [box !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Drag a row or column handle to move it; a plain click still opens its menu.
+  const [drop, setDrop] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
+  const dragged = useRef(false);
+  const startDrag = (kind: "row" | "col") => (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    const t0 = tableAt(editor);
+    const wrap = t0 && (editor.view.nodeDOM(t0.pos) as HTMLElement | null);
+    const table = wrap?.querySelector("table");
+    const host = ref.current?.offsetParent as HTMLElement | null;
+    if (!t0 || !table || !host) return;
+    const sx = e.clientX, sy = e.clientY;
+    let moving = false, target = kind === "row" ? t0.row : t0.col;
+    const first = kind === "row" && hasHeaderRow(t0.table) ? 1 : 0;
+    const rows = Array.from(table.tBodies[0]?.rows ?? []);
+    const move = (ev: PointerEvent) => {
+      if (!moving && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+      moving = true;
+      ev.preventDefault();
+      const h = host.getBoundingClientRect(), tb = table.getBoundingClientRect();
+      if (kind === "row") {
+        let best = target, bestD = Infinity;
+        rows.forEach((r, i) => {
+          const b = r.getBoundingClientRect();
+          if (i < first || !b.height) return;
+          const d = ev.clientY < b.top ? b.top - ev.clientY : ev.clientY > b.bottom ? ev.clientY - b.bottom : 0;
+          if (d < bestD) { bestD = d; best = i; }
+        });
+        target = best;
+        const b = rows[best].getBoundingClientRect();
+        setDrop({ top: b.top - h.top, left: tb.left - h.left, width: tb.width, height: b.height });
+      } else {
+        const cells = Array.from(rows[0]?.cells ?? []);
+        let best = target, bestD = Infinity;
+        cells.forEach((c, i) => {
+          const b = c.getBoundingClientRect();
+          const d = ev.clientX < b.left ? b.left - ev.clientX : ev.clientX > b.right ? ev.clientX - b.right : 0;
+          if (d < bestD) { bestD = d; best = i; }
+        });
+        target = best;
+        const b = cells[best]?.getBoundingClientRect();
+        if (b) setDrop({ top: tb.top - h.top, left: b.left - h.left, width: b.width, height: tb.height });
+      }
+    };
+    const up = () => {
+      removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+      setDrop(null);
+      if (!moving) return;
+      dragged.current = true;
+      setTimeout(() => (dragged.current = false), 0);
+      report(kind === "row" ? moveRowTo(editor, target) : moveColumnTo(editor, target));
+    };
+    addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+  };
+
   if (!at) return <div ref={ref} hidden />;
   const keep = (e: React.MouseEvent) => { if ((e.target as HTMLElement).closest("button")) e.preventDefault(); };
   return (
@@ -293,17 +347,17 @@ export function TableBar({ editor }: { editor: Editor }) {
               </span>
             ))}
           </div>
-          <button type="button" className="col-menu-btn" aria-label="Column options" title="Column options" onMouseDown={keep}
+          <button type="button" className="col-menu-btn" aria-label="Column options" title="Column options — drag to move the column" onMouseDown={keep} onPointerDown={startDrag("col")}
             style={{ top: box.colTop - 9, left: box.colLeft - 14 }}
-            onClick={(e) => openMenuAt(e.currentTarget, columnMenu(editor))}>
+            onClick={(e) => { if (!dragged.current) openMenuAt(e.currentTarget, columnMenu(editor)); }}>
             <S><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></S>
           </button>
-          <button type="button" className="row-menu-btn" aria-label="Row options" title="Row options" onMouseDown={keep}
+          <button type="button" className="row-menu-btn" aria-label="Row options" title="Row options — drag to move the row" onMouseDown={keep} onPointerDown={startDrag("row")}
             style={{ top: box.rowTop - 14, left: box.left - 22 }}
-            onClick={(e) => openMenuAt(e.currentTarget, rowMenu(editor))}>
+            onClick={(e) => { if (!dragged.current) openMenuAt(e.currentTarget, rowMenu(editor)); }}>
             <S><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></S>
           </button>
-
+          {drop && <div className="t-drop" aria-hidden="true" style={drop} />}
         </>
       )}
     </div>
