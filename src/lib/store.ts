@@ -697,6 +697,70 @@ export async function saveTileDefaults(tileDefaults: SharedState["tileDefaults"]
   await write(STATE_ID, { type: "state", state: { ...sharedState(), tileDefaults } });
 }
 
+/** Save part of the shared (synced) state: scratchpad, world clocks… */
+export async function saveShared(patch: Partial<SharedState>) {
+  await write(STATE_ID, { type: "state", state: { ...sharedState(), ...patch } });
+}
+
+/* ---------------- extras: quick tasks and the summary ---------------- */
+
+/** Add a task to the "Tasks" page of a section (made if there isn't one yet). Returns the page id. */
+export async function addTask(sectionId: string, text: string) {
+  let page = children(sectionId, "page").find((p) => p.title.trim().toLowerCase() === "tasks" && (p.layout ?? "flowing") === "flowing");
+  const id = page?.id ?? (await createItem("page", sectionId, "Tasks", { layout: "flowing" }));
+  const doc: DocJSON = page ? JSON.parse(JSON.stringify(pageDoc(id))) : { type: "doc", content: [] };
+  const item: DocJSON = { type: "taskItem", attrs: { checked: false }, content: [{ type: "paragraph", content: [{ type: "text", text }] }] };
+  const blocks = (doc.content ??= []);
+  while (blocks.length && blocks[blocks.length - 1].type === "paragraph" && !blocks[blocks.length - 1].content?.length) blocks.pop();
+  const last = blocks[blocks.length - 1];
+  if (last?.type === "taskList") (last.content ??= []).push(item);
+  else blocks.push({ type: "taskList", content: [item] });
+  blocks.push({ type: "paragraph" });
+  await setPageDoc(id, doc);
+  page = getItem(id);
+  return id;
+}
+
+const spaced = (n: DocJSON): string => (n.text ?? "") + " " + (n.content?.map(spaced).join(" ") ?? "");
+const words = (doc: DocJSON) => (spaced(doc).match(/\S+/g) ?? []).length;
+export interface Change { page: ItemRow; at: number; device: string; what: string }
+/** Pages changed since `from` (and before `to`): when, on which device, and roughly what changed. Notes and tiles count for their page. */
+export function changes(from: number, to = Infinity, state = s): Change[] {
+  const latest = new Map<string, { at: number; device: string; parts: Set<string> }>();
+  for (const it of items(state)) {
+    if (!isShown(it.id, state) || it.kind === "template") continue;
+    if (it.kind !== "page" && it.kind !== "note" && it.kind !== "tile") continue;
+    const at = editedAt(it.id, state);
+    if (at < from || at >= to) continue;
+    const pageId = it.kind === "page" ? it.id : it.parentId;
+    const page = getItem(pageId, state);
+    if (!page || page.kind !== "page" || !isShown(page.id, state)) continue;
+    const rec = state.recs.get(contentId(it.id)) ?? state.recs.get(it.id);
+    const cur = latest.get(page.id) ?? { at: 0, device: "", parts: new Set<string>() };
+    if (at > cur.at) { cur.at = at; cur.device = rec?.device ?? ""; }
+    if (it.kind !== "page") cur.parts.add(it.kind);
+    latest.set(page.id, cur);
+  }
+  const out: Change[] = [];
+  for (const [id, c] of latest) {
+    const page = getItem(id, state)!;
+    let what: string;
+    if (page.createdAt >= from) what = "New page";
+    else if (c.parts.size) what = c.parts.has("note") ? "Sticky notes changed" : "Tiles changed";
+    else {
+      const before = history(id, state).filter((h) => !h.conflict && h.at < from).sort((a, b) => b.at - a.at)[0];
+      const now = words(pageDoc(id, state));
+      if (!before) what = "Edited";
+      else {
+        const d = now - words(before.doc);
+        what = d > 0 ? `+${d} word${d === 1 ? "" : "s"}` : d < 0 ? `${d} word${d === -1 ? "" : "s"}`.replace("-", "−") : "Edited (same length)";
+      }
+    }
+    out.push({ page, at: c.at, device: deviceName(c.device), what });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+
 export async function saveSwatches(swatches: string[]) {
   await write(STATE_ID, { type: "state", state: { ...sharedState(), swatches } });
 }

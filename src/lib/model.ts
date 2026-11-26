@@ -58,6 +58,9 @@ export interface SharedState {
   swatches?: string[];
   /** The look new canvas tiles start with ("Make this the default for new tiles"). */
   tileDefaults?: { tstyle?: string; color?: string; showTitle?: boolean; progress?: boolean; collapsible?: boolean };
+  /** Extras: the scratchpad's text, and the world clock's time zones (IANA names). */
+  scratch?: string;
+  clocks?: string[];
 }
 
 export type RecordData =

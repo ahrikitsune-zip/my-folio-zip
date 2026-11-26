@@ -1,4 +1,5 @@
 // Left panel: smart views, Pinned, Recent, and the notebook tree (notebooks inside notebooks).
+import { ExtrasList } from "./Extras";
 import { useApp, children, createItem, getItem, isShown, items, openNotebook, openPage, openView, path, reconnect, sharedState, trashItem, restoreItem, updateItem, todos, trashed, unsyncedItems, docTitle, TRASH_DAYS, type ItemRow, type View } from "../lib/store";
 import { VIEWS } from "./Views";
 import { archive, duplicate, moveTo } from "./Organize";
@@ -159,6 +160,7 @@ export function Sidebar({ mode, onNavigate, onSettings, onHelp }: { mode: PanelM
       <button className="side-search" onClick={() => { onNavigate(); dispatchEvent(new Event("folio:search")); }}>{Icon.search()}<span>Search everything</span></button>
       <div className="side-scroll">
         <SmartViews onNavigate={onNavigate} />
+        {onHelp && <ExtrasList onPick={onNavigate} />}
         {pinnedItems.length > 0 && (
           <section>
             <h2 className="sec-h">Pinned</h2>

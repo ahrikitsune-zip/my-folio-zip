@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ExtrasSettings } from "./Extras";
 import { connectDrive, lockNow, reconnect, removeImages, syncNow, unusedImages, useApp } from "../lib/store";
 import { confirmBox, showToast } from "./overlays";
 import { clientId, setClientId } from "../lib/drive";
@@ -113,6 +114,10 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <b>Fixed toolbar on canvas pages too</b>
           <span>Off: on canvas pages the toolbar floats above the tile you're editing.</span>
         </label>
+
+        <h4>Extras</h4>
+        <p className="muted small">Extra panels in a slim strip on the right (on a phone, in the menu). All off until you turn them on.</p>
+        <ExtrasSettings />
 
         <h4>Storage</h4>
         <Storage />

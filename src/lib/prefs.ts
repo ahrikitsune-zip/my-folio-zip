@@ -23,6 +23,8 @@ export interface Prefs {
   textSize?: "s" | "m" | "l";
   /** Hide handwriting written on top of pages (this device only). */
   hideInk?: boolean;
+  /** Extras turned on (Tasks, Calendar, Pomodoro, Scratchpad, World clock, Summary). */
+  extras?: string[];
 }
 const DEFAULTS: Prefs = { left: "pinned", right: "pinned", theme: "system", themeId: "sea-peony-rosewood", darkPage: false, pageWidth: "wide", collapsed: [] };
 

@@ -108,6 +108,17 @@ const TOPICS: Topic[] = [
     ]
   },
   {
+    id: "extras", title: "Extras",
+    tips: [
+      { t: "Turn on Tasks, Calendar, Pomodoro, Scratchpad, World clock or Summary in Settings → Extras. They sit in a slim strip on the right (on a phone, in the menu)." },
+      { t: "Tasks gathers every checklist item from your pages: overdue, today, coming up, no date. Add a task at the top and it goes to a \"Tasks\" page in the open section." },
+      { t: "Calendar shows tasks with dates and the pages you made or changed each day." },
+      { t: "Pomodoro keeps running while its panel is closed (a badge shows the minutes left) and chimes when it's time for a break." },
+      { t: "Scratchpad syncs to your other devices. Turn into a page makes its first line the title." },
+      { t: "Summary lists pages changed today, yesterday and this week, with roughly what changed, plus today's tasks and pomodoros." }
+    ]
+  },
+  {
     id: "tables", title: "Tables",
     tips: [
       { t: "The table button in the toolbar adds a 3 × 3 table with a header row." },

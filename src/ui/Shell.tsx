@@ -13,6 +13,7 @@ import { SearchDialog } from "./Search";
 import { ImageViewerHost } from "./ImageViewer";
 import { MarkupHost } from "./Markup";
 import { PenHost } from "./ink/PenHost";
+import { ExtrasHost } from "./Extras";
 import { pageLook, pageMenu } from "./PageMenu";
 import { pageDecor } from "./Cover";
 import { archive, chooseSectionTemplate, duplicate, moveTo } from "./Organize";
@@ -153,7 +154,7 @@ export function Shell() {
   const right = narrow ? "hidden" : prefs.right;
 
   return (
-    <div className={`shell${focus ? " focus" : ""}`} data-left={focus ? "hidden" : left} data-right={focus ? "hidden" : right}>
+    <div className={`shell${focus ? " focus" : ""}${!narrow && !focus && prefs.extras?.length ? " has-extras" : ""}`} data-left={focus ? "hidden" : left} data-right={focus ? "hidden" : right}>
       {!narrow && (left === "pinned" ? <Sidebar mode="pinned" onNavigate={() => {}} onSettings={() => setSettings(true)} /> : <Strip side="left" mode={left} onPeek={() => setPeek("left")} />)}
 
       <main className="main">
@@ -232,6 +233,7 @@ export function Shell() {
       <ImageViewerHost />
       <MarkupHost />
       <PenHost />
+      <ExtrasHost narrow={narrow} />
     </div>
   );
 }
