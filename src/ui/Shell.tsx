@@ -10,6 +10,7 @@ import { Settings } from "./Settings";
 import { Help } from "./Help";
 import { VIEWS, ViewScreen } from "./Views";
 import { SearchDialog } from "./Search";
+import { ImageViewerHost } from "./ImageViewer";
 import { newPage } from "./Pages";
 import { Icon } from "./icons";
 import { ItemMark, pickIcon } from "./IconPicker";
@@ -201,6 +202,7 @@ export function Shell() {
       {settings && <Settings onClose={() => setSettings(false)} />}
       {help && <Help onClose={() => setHelp(false)} />}
       {searching && <SearchDialog onClose={() => setSearching(false)} />}
+      <ImageViewerHost />
     </div>
   );
 }

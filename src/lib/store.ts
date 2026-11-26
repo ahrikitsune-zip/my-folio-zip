@@ -502,6 +502,33 @@ function pageText2(id: string, state = s) {
 }
 export const setFind = (find: State["find"]) => set({ find });
 
+/* ---------------- images ---------------- */
+
+/** Save a (shrunk) picture as its own encrypted record; returns its id for the page to point at. */
+export async function saveImage(image: { mime: string; data: string; w: number; h: number }) {
+  const id = `img_${newId()}`;
+  await write(id, { type: "image", image });
+  return id;
+}
+const urls = new Map<string, string>();
+/** A displayable URL for a saved picture (made once, then reused). Null until the record has arrived. */
+export function imageUrl(id: string, state = s): string | null {
+  const hit = urls.get(id);
+  if (hit) return hit;
+  const r = state.recs.get(id);
+  if (!r || r.data.type !== "image") return null;
+  const bin = atob(r.data.image.data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: r.data.image.mime }));
+  urls.set(id, url);
+  return url;
+}
+export function imageInfo(id: string, state = s) {
+  const r = state.recs.get(id);
+  return r && r.data.type === "image" ? { mime: r.data.image.mime, w: r.data.image.w, h: r.data.image.h } : null;
+}
+
 export function openView(view: View | null) {
   set({ view });
 }

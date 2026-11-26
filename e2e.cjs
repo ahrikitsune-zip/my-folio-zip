@@ -220,6 +220,30 @@ const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
   await p.waitForFunction(() => document.querySelector(".page-title")?.value === "Stakeholder intro", null, { timeout: 15000 }).catch(() => {});
   log("laptop reopened on phone's last page:", await p.locator(".page-title").inputValue());
 
+  // A picture pasted on the laptop shows on the phone (encrypted in Drive)
+  await p.locator(".page-body p").last().click();
+  await p.keyboard.press("End"); await p.keyboard.press("Enter");
+  await p.evaluate(() => {
+    const c = document.createElement("canvas"); c.width = 400; c.height = 300;
+    const x = c.getContext("2d"); x.fillStyle = "#99BFD5"; x.fillRect(0, 0, 400, 300);
+    const b64 = c.toDataURL("image/png").split(",")[1];
+    const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const dt = new DataTransfer(); dt.items.add(new File([u], "pic.png", { type: "image/png" }));
+    document.querySelector(".page-body").dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  await p.locator(".page-body .fimg img").waitFor();
+  const picPage = await p.locator(".page-title").inputValue();
+  await p.locator(".page-title").click();
+  await p.waitForTimeout(2500);
+  await q.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await q.waitForTimeout(2500);
+  await q.getByRole("button", { name: "Open pages" }).click();
+  await q.locator(".drawer .page-row", { hasText: picPage }).getByRole("button").first().click();
+  await q.locator(".page-body .fimg img").waitFor({ timeout: 15000 }).catch(() => {});
+  const phonePic = await q.locator(".page-body .fimg img").evaluate(async (img) => { await img.decode(); return img.naturalWidth; }).catch(() => 0);
+  log("picture reached the phone:", phonePic === 400, "| picture readable in Drive (should be false):", [...files.values()].some((f) => f.body.includes("iVBORw0KGgo")));
+  if (phonePic !== 400) throw new Error("picture did not sync");
+
   // Not synced view after a sync; then delete forever on the laptop removes it on the phone too
   await p.locator(".smart").getByRole("button", { name: /^Not synced/ }).click();
   log("laptop Not synced:", await p.locator(".view-count").innerText());

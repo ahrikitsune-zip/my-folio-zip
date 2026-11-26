@@ -54,6 +54,8 @@ export type RecordData =
   | { type: "item"; item: Item }
   | { type: "content"; content: Content }
   | { type: "state"; state: SharedState }
+  /** A picture used in a page, note or tile (already shrunk). `data` is base64; the whole record is encrypted like everything else. */
+  | { type: "image"; image: { mime: string; data: string; w: number; h: number } }
   /** A version that lost a sync conflict, kept so nothing is ever silently lost (shown in page history later). */
   | { type: "history"; of: string; at: number; device: string; data: RecordData };
 

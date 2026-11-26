@@ -5,6 +5,7 @@ import { useEditorState, type Editor } from "@tiptap/react";
 import { confirmBox, openDialog, openMenuAt, type MenuItem } from "../overlays";
 import { ColorPicker } from "../ColorPicker";
 import { openTableStyle } from "./TableBar";
+import { pickImages } from "./image";
 
 const S = ({ children }: { children: ReactNode }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -96,6 +97,7 @@ const TOOLS: Tool[] = [
   { id: "indent", label: "Indent (Tab)", icon: <S><path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3" /></S>, run: (e) => { e.chain().focus().sinkListItem(e.isActive("taskItem") ? "taskItem" : "listItem").run(); }, can: (e) => e.isActive("listItem") || e.isActive("taskItem") },
   { id: "table", label: "Table", icon: <S><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M3 15h18M10 4v16" /></S>,
     run: (e, a) => (e.isActive("table") ? openMenuAt(a, tableMenu(e)) : e.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()), active: (e) => e.isActive("table") },
+  { id: "image", label: "Picture", icon: <S><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m21 16-5-5-9 9" /></S>, run: (e) => pickImages(e) },
   { id: "quote", label: "Quote", icon: <S><path d="M7 7h4v4c0 3-2 5-4 5M14 7h4v4c0 3-2 5-4 5" /></S>, run: (e) => e.chain().focus().toggleBlockquote().run(), active: (e) => e.isActive("blockquote") },
   { id: "code", label: "Inline code", icon: <span className="tb-txt mono">&lt;/&gt;</span>, run: (e) => e.chain().focus().toggleCode().run(), active: (e) => e.isActive("code"), sepBefore: true },
   { id: "codeblock", label: "Code block", icon: <S><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m9 10-2 2 2 2M15 10l2 2-2 2" /></S>, run: (e) => e.chain().focus().toggleCodeBlock().run(), active: (e) => e.isActive("codeBlock") }

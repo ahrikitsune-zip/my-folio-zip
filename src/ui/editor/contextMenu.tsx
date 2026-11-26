@@ -8,6 +8,7 @@ import { ask, openMenu, showToast, type MenuItem } from "../overlays";
 import { applyColor, pickColor } from "./Toolbar";
 import { align, cellColor, deleteTable, openTableStyle, sort } from "./TableBar";
 import { tableAt } from "./tables";
+import { pickImages } from "./image";
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const k = (s: string) => (MAC ? s.replace(/Ctrl\+/g, "⌘").replace(/Shift\+/g, "⇧").replace(/Alt\+/g, "⌥") : s);
@@ -119,6 +120,7 @@ function items(editor: Editor): MenuItem[] {
   ];
 
   const insert: MenuItem[] = [
+    { label: "Picture…", onSelect: () => pickImages(e) },
     { label: "Table", disabled: inTable, onSelect: () => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
     { label: "Toggle block", onSelect: () => c().setDetails().updateAttributes("details", { open: true }).run() },
     { label: "Checklist", onSelect: () => c().toggleTaskList().run() },
