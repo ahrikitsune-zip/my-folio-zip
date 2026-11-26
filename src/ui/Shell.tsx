@@ -12,6 +12,7 @@ import { VIEWS, ViewScreen } from "./Views";
 import { SearchDialog } from "./Search";
 import { ImageViewerHost } from "./ImageViewer";
 import { pageLook, pageMenu } from "./PageMenu";
+import { pageDecor } from "./Cover";
 import { newPage } from "./Pages";
 import { Icon } from "./icons";
 import { ItemMark, pickIcon } from "./IconPicker";
@@ -140,6 +141,7 @@ export function Shell() {
   const nb = getItem(app.nav.notebookId, app);
   const page = getItem(app.nav.pageId, app);
   const look = pageLook(page);
+  const decor = pageDecor(page);
   const left = narrow ? "hidden" : prefs.left;
   const right = narrow ? "hidden" : prefs.right;
 
@@ -182,7 +184,7 @@ export function Shell() {
         {app.view ? <ViewScreen view={app.view} /> : (
           <>
             {app.nav.notebookId ? <Tabs notebookId={app.nav.notebookId} /> : <div className="tabs" />}
-            <div className={`page-wrap font-${look.font} size-${look.size}`}><PageView /></div>
+            <div className={`page-wrap font-${look.font} size-${look.size}${decor.bg ? " has-bg" : ""}`} style={decor.bg ? ({ "--page-bg": decor.bg, "--page-fg": "#26303C", "--page-muted": "#5E6B7A" } as React.CSSProperties) : undefined}><PageView /></div>
           </>
         )}
       </main>

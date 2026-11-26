@@ -8,6 +8,8 @@ import { tableExtensions } from "./tables";
 import { FoldHeadings } from "./foldHeadings";
 import { FolioImage, Gallery, ImageDrop } from "./image";
 import { PageLinks } from "./insert";
+import { DateChip } from "./dates";
+import { TileCell, TileRow } from "./tileRow";
 import TextAlign from "@tiptap/extension-text-align";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
@@ -28,6 +30,9 @@ export const extensions = [
   Gallery,
   ImageDrop,
   PageLinks,
+  DateChip,
+  TileRow,
+  TileCell,
   TextAlign.configure({ types: ["heading", "paragraph"] }),
   Subscript,
   Superscript,

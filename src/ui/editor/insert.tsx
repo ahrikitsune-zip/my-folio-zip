@@ -6,6 +6,8 @@ import type { Editor } from "@tiptap/react";
 import { getItem, openPage, path, search, useApp } from "../../lib/store";
 import { openDialog, type MenuItem } from "../overlays";
 import { pickImages } from "./image";
+import { pickDate } from "./dates";
+import { insertTileRow } from "./tileRow";
 
 /** Pages link to each other with "#p=<id>"; clicking one opens that page. Web links open with Ctrl/⌘+click. */
 export const PageLinks = Extension.create({
@@ -61,21 +63,8 @@ export function linkToPage(editor: Editor) {
   ));
 }
 
-const fmt = (d: Date) => d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-export function insertDate(editor: Editor) {
-  const today = new Date();
-  let picked = today.toISOString().slice(0, 10);
-  openDialog("Insert a date", (close) => (
-    <div>
-      <h3>Insert a date</h3>
-      <input type="date" defaultValue={picked} aria-label="Date" onChange={(e) => (picked = e.target.value)} />
-      <div className="row end">
-        <button className="btn" onClick={() => { close(); editor.chain().focus().insertContent(fmt(today) + " ").run(); }}>Today</button>
-        <button className="btn primary" onClick={() => { close(); const [y, m, d] = picked.split("-").map(Number); if (y) editor.chain().focus().insertContent(fmt(new Date(y, m - 1, d)) + " ").run(); }}>Insert</button>
-      </div>
-    </div>
-  ));
-}
+/** Add a date chip at the cursor. */
+export function insertDate(editor: Editor) { pickDate(editor); }
 
 export function insertMenu(e: Editor): MenuItem[] {
   const c = () => e.chain().focus();
@@ -85,6 +74,7 @@ export function insertMenu(e: Editor): MenuItem[] {
     { label: "Picture…", onSelect: () => pickImages(e) },
     { label: "Checklist", hint: "[ ]", onSelect: () => c().toggleTaskList().run() },
     { label: "Toggle block", onSelect: () => c().setDetails().updateAttributes("details", { open: true }).run() },
+    { label: "Row of tiles", hint: "2–4 side by side", disabled: e.isActive("tileRow"), onSelect: () => insertTileRow(e) },
     { label: "Divider line", hint: "---", onSelect: () => c().setHorizontalRule().run() },
     { label: "Code block", hint: "```", onSelect: () => c().toggleCodeBlock().run() },
     { label: "Quote", hint: ">", onSelect: () => c().toggleBlockquote().run() },

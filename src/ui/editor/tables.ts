@@ -355,7 +355,9 @@ export function sortByColumn(editor: Editor, dir: 1 | -1): string | null {
   if (merged) return "Tables with merged cells can't be sorted. Split the cells first.";
   const head = hasHeaderRow(t.table) ? rows.slice(0, 1) : [];
   const body = rows.slice(head.length);
-  const key = (r: PMNode) => (t.col < r.childCount ? r.child(t.col).textContent : "");
+  // A date chip sorts by its date; everything else by its text.
+  const cellKey = (c: PMNode) => { let s = ""; c.descendants((n) => { if (n.type.name === "dateChip") s += `${n.attrs.date} `; else if (n.isText) s += n.text; }); return s.trim(); };
+  const key = (r: PMNode) => (t.col < r.childCount ? cellKey(r.child(t.col)) : "");
   const sorted = body.map((r, i) => ({ r, i })).sort((x, y) => {
     const ex = !key(x.r).trim(), ey = !key(y.r).trim();
     if (ex || ey) return ex === ey ? x.i - y.i : ex ? 1 : -1; // empty last either way

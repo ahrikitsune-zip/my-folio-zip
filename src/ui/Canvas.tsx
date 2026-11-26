@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { generateHTML } from "@tiptap/core";
 import {
-  children, createItem, docTitle, getItem, pageDoc, restoreItem, saveTileDefaults, setFind, setPageDoc, setTodoChecked,
+  children, createItem, docTitle, getItem, isAlive, items, pageDoc, restoreItem, saveTileDefaults, setFind, setPageDoc, setTodoChecked,
   sharedState, todos, trashItem, updateItem, useApp, type ItemRow
 } from "../lib/store";
 import type { DocJSON, Item } from "../lib/model";
@@ -15,10 +15,12 @@ import { Toolbar } from "./editor/Toolbar";
 import { onEditorContextMenu } from "./editor/contextMenu";
 import { textOn } from "./editor/tables";
 import { flash } from "./editor/find";
+import { CoverBanner } from "./Cover";
 import { ColorPicker } from "./ColorPicker";
 import { ItemMark, pickIcon } from "./IconPicker";
 import { Caret, Icon } from "./icons";
 import { confirmBox, openDialog, openMenu, showToast, type MenuItem } from "./overlays";
+import { Sortable, SortableList } from "./sortable";
 
 const GRID = 22;           // the dot spacing; tiles snap to it
 const SNAP = 8;            // distance at which a tile lines up with another tile's edge
@@ -69,8 +71,36 @@ function tileMenu(t: ItemRow): MenuItem[] {
     { label: "Copy", onSelect: () => void copyTile(t) },
     { label: "Reset size", disabled: (t.w ?? 330) === 330 && !t.h, onSelect: () => void updateItem(t.id, { w: 330, h: null }) },
     { label: "Bring to front", onSelect: () => void updateItem(t.id, { order: Math.max(0, ...children(t.parentId, "tile").map((x) => x.order)) + 1 }) },
+    moveToCanvas(t),
     { label: "Delete…", danger: true, separatorBefore: true, onSelect: () => void deleteTile(t) }
   ];
+}
+
+/** Move a tile to another canvas page (it lands below that page's tiles). */
+function moveToCanvas(t: ItemRow): MenuItem {
+  const canvases = items().filter((p) => p.kind === "page" && p.layout === "canvas" && p.id !== t.parentId && isAlive(p.id));
+  if (!canvases.length) return { label: "Move to another canvas", disabled: true, onSelect: () => {} };
+  return {
+    label: "Move to another canvas", onSelect: () => {},
+    sub: canvases.map((c) => ({
+      label: c.title || "Untitled canvas",
+      onSelect: () => {
+        const bottom = Math.max(0, ...children(c.id, "tile").map((x) => (x.y ?? 0) + 200));
+        const from = t.parentId, x = t.x, y = t.y;
+        void updateItem(t.id, { parentId: c.id, x: 0, y: snapG(bottom) });
+        showToast(`Moved to “${c.title || "Untitled canvas"}”`, { label: "Undo", run: () => void updateItem(t.id, { parentId: from, x, y }) });
+      }
+    }))
+  };
+}
+
+/** Phone reordering: tiles swap places, so the computer layout keeps the same spots in the new order. */
+function restack(reading: ItemRow[], ids: string[]) {
+  const slots = reading.map((t) => ({ x: t.x ?? 0, y: t.y ?? 0 }));
+  ids.forEach((id, k) => {
+    const t = reading.find((r) => r.id === id);
+    if (t && ((t.x ?? 0) !== slots[k].x || (t.y ?? 0) !== slots[k].y)) void updateItem(id, slots[k]);
+  });
 }
 
 /* ---------------- tile settings ---------------- */
@@ -386,6 +416,7 @@ export function CanvasView({ page }: { page: ItemRow }) {
       {editor && !floatAt ? <Toolbar editor={editor} trailing={tileBtn} reserve={70} />
         : <div className="toolbar board-hint" aria-hidden="true">{narrow ? "Tap a tile to edit it · + Tile adds one" : "Click empty space to add a tile · drag a tile by its top to move it · drag its edges or corner to resize"}</div>}
       <div ref={scroller} className="page-scroll canvas-scroll" onMouseDown={(e) => { if (!(e.target as HTMLElement).closest(".tile, .toolbar, .menu, .canvas-area")) setActive(null); }}>
+        <CoverBanner page={page} />
         <div className="canvas-head">
           <input className="board-title" value={title} placeholder="Untitled canvas" aria-label="Canvas title" onChange={(e) => { setTitle(e.target.value); void updateItem(page.id, { title: e.target.value }); }} />
           <span className="board-meta"><CanvasIcon /> Canvas · {created}</span>
@@ -393,8 +424,23 @@ export function CanvasView({ page }: { page: ItemRow }) {
           <button className="btn sm" onClick={addNext}>{Icon.plus()} Tile</button>
         </div>
         <div ref={area} className={`canvas-area${narrow ? " stacked" : ""}`} style={narrow ? undefined : { width, height }} onMouseDown={onAreaDown}>
-          {(narrow ? reading : tiles).map((t, i) => (
-            <Tile key={t.id} t={t} stacked={narrow} active={active?.id === t.id} z={i + 1} others={tiles.filter((o) => o.id !== t.id)}
+          {narrow ? (
+            // Phone: tiles stack in reading order. Press and hold the grip, then drag, to change the order.
+            <SortableList ids={reading.map((t) => t.id)} axis="y" onReorder={(ids) => restack(reading, ids)}>
+              {reading.map((t, i) => (
+                <Sortable key={t.id} id={t.id}>
+                  {({ ref, style, dragProps, dragging }) => (
+                    <div ref={ref} style={style} className={`stack-item${dragging ? " dragging" : ""}`}>
+                      <span className="stack-grip" {...dragProps} aria-label={`Move ${tileName(t)}`} title="Press, hold and drag to move">⠿</span>
+                      <Tile t={t} stacked active={active?.id === t.id} z={i + 1} others={[]}
+                        onActivate={(id, at) => setActive({ id, at })} onEditor={setEditor} onGuides={setGuides} />
+                    </div>
+                  )}
+                </Sortable>
+              ))}
+            </SortableList>
+          ) : tiles.map((t, i) => (
+            <Tile key={t.id} t={t} stacked={false} active={active?.id === t.id} z={i + 1} others={tiles.filter((o) => o.id !== t.id)}
               onActivate={(id, at) => setActive({ id, at })} onEditor={setEditor} onGuides={setGuides} />
           ))}
           {guides.map((g, i) => <div key={i} className="canvas-guide" style={g.x !== undefined ? { left: g.x, top: 0, bottom: 0, width: 0 } : { top: g.y, left: 0, right: 0, height: 0 }} />)}

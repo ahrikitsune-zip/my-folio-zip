@@ -2,13 +2,14 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
   TRASH_DAYS, docTitle, editedAt, emptyTrash, getItem, isAlive, items, openPage, openView, path, purgeItem, restoreItem,
-  setTodoChecked, syncNow, todos, trashed, unsyncedItems, updateItem, useApp, type ItemRow, type View
+  setTodoChecked, syncNow, todos, trashed, unsyncedItems, updateItem, useApp, type ItemRow, type Todo, type View
 } from "../lib/store";
 import { Icon } from "./icons";
 import { ItemMark } from "./IconPicker";
 import { confirmBox, openMenuAt, showToast } from "./overlays";
 import { BoardIcon } from "./Board";
 import { CanvasIcon } from "./Canvas";
+import { dateLabel, isPast } from "./editor/dates";
 
 export const VIEWS: { id: View; label: string; icon: () => ReactNode }[] = [
   { id: "all", label: "All pages", icon: () => Icon.pages() },
@@ -81,48 +82,65 @@ function AllPages() {
 function Todo() {
   const app = useApp();
   const [showDone, setShowDone] = useState(false);
+  const [byDate, setByDate] = useState(false);
   // Ticked here, kept on screen until you leave, so a mis-tap is easy to undo.
   const [justDone, setJustDone] = useState<Set<string>>(new Set());
   const all = useMemo(() => todos(app), [app]);
-  const key = (t: { pageId: string; index: number }) => `${t.pageId}:${t.index}`;
+  const key = (t: Todo) => `${t.pageId}:${t.index}`;
   const shown = all.filter((t) => t.text.trim() && (showDone || !t.checked || justDone.has(key(t))));
   const groups = new Map<string, typeof shown>();
   for (const t of shown) groups.set(t.pageId, [...(groups.get(t.pageId) ?? []), t]);
   const order = [...groups.keys()].sort((a, b) => editedAt(b, app) - editedAt(a, app));
   const open = all.filter((t) => !t.checked && t.text.trim()).length;
+  const overdue = all.filter((t) => !t.checked && t.due && isPast(t.due)).length;
+  const label = (pid: string) => {
+    const p = getItem(pid, app)!;
+    const board = p.kind === "note" || p.kind === "tile" ? getItem(p.parentId, app) : undefined;
+    return { p, board, text: board ? `${board.title || "Untitled"} · ${title(p)}` : title(p) };
+  };
+  const item = (t: Todo, showPage: boolean) => (
+    <li key={key(t)} className={t.checked ? "done" : ""}>
+      <label>
+        <input type="checkbox" checked={t.checked} onChange={(e) => {
+          const on = e.target.checked;
+          setJustDone((s) => new Set(s).add(key(t)));
+          void setTodoChecked(t.pageId, t.index, on);
+        }} />
+        <span>
+          {t.due && <span className={`date-chip${!t.checked && isPast(t.due) ? " past" : ""}`}>{dateLabel(t.due)}</span>}
+          {t.text}
+          {showPage && <button className="todo-from" onClick={(e) => { e.preventDefault(); const l = label(t.pageId); openPage(l.board ? l.board.id : t.pageId); }}>{label(t.pageId).text}</button>}
+        </span>
+      </label>
+    </li>
+  );
+  // By date: everything in one list, soonest first; items without a date at the end.
+  const dated = [...shown].sort((a, b) => (a.due ?? "9999") < (b.due ?? "9999") ? -1 : (a.due ?? "9999") > (b.due ?? "9999") ? 1 : 0);
   return (
     <>
       <div className="view-tools">
-        <span className="view-count">{open === 0 ? "Nothing left to do" : `${open} to do`}</span>
+        <span className="view-count">{open === 0 ? "Nothing left to do" : `${open} to do`}{overdue ? <b className="overdue"> · {overdue} overdue</b> : null}</span>
         <span className="sp" />
+        <div className="seg small" role="radiogroup" aria-label="Group to-dos">
+          <button role="radio" aria-checked={!byDate} className={!byDate ? "on" : ""} onClick={() => setByDate(false)}>By page</button>
+          <button role="radio" aria-checked={byDate} className={byDate ? "on" : ""} onClick={() => setByDate(true)}>By date</button>
+        </div>
         <label className="chk inline"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Show done</label>
       </div>
-      {order.length === 0 ? <Empty>No open checklist items. Add one on any page with the checklist button, or type <kbd>[ ]</kbd> and a space.</Empty> : order.map((pid) => {
-        const p = getItem(pid, app)!;
-        const board = p.kind === "note" || p.kind === "tile" ? getItem(p.parentId, app) : undefined;
-        return (
-          <section key={pid} className="todo-group">
-            <button className="todo-page" onClick={() => openPage(board ? board.id : pid)}>
-              {board ? <span className="pg-ic">{p.kind === "tile" ? <CanvasIcon /> : <BoardIcon />}</span> : <ItemMark item={p} fallback={<span className="pg-ic">{Icon.page()}</span>} />}
-              <b>{board ? `${board.title || "Untitled"} · ${title(p)}` : title(p)}</b><span className="view-where">{where(board ?? p)}</span>
-            </button>
-            <ul className="todo-list">
-              {groups.get(pid)!.map((t) => (
-                <li key={key(t)} className={t.checked ? "done" : ""}>
-                  <label>
-                    <input type="checkbox" checked={t.checked} onChange={(e) => {
-                      const on = e.target.checked;
-                      setJustDone((s) => new Set(s).add(key(t)));
-                      void setTodoChecked(t.pageId, t.index, on);
-                    }} />
-                    <span>{t.text}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      {shown.length === 0 ? <Empty>No open checklist items. Add one on any page with the checklist button, or type <kbd>[ ]</kbd> and a space. Add a date to an item with + Insert → Date.</Empty>
+        : byDate ? <ul className="todo-list flat">{dated.map((t) => item(t, true))}</ul>
+        : order.map((pid) => {
+          const { p, board, text } = label(pid);
+          return (
+            <section key={pid} className="todo-group">
+              <button className="todo-page" onClick={() => openPage(board ? board.id : pid)}>
+                {board ? <span className="pg-ic">{p.kind === "tile" ? <CanvasIcon /> : <BoardIcon />}</span> : <ItemMark item={p} fallback={<span className="pg-ic">{Icon.page()}</span>} />}
+                <b>{text}</b><span className="view-where">{where(board ?? p)}</span>
+              </button>
+              <ul className="todo-list">{groups.get(pid)!.map((t) => item(t, false))}</ul>
+            </section>
+          );
+        })}
     </>
   );
 }

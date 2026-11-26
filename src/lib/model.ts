@@ -31,6 +31,9 @@ export interface Item {
   trashedAt?: number | null;
   /** Pages (and sections, as the default for their pages): the font and text size to write in. */
   font?: "inter" | "lexend" | "serif" | "hand" | "mono";
+  /** Pages (and sections, as the default): a cover across the top, and a background color. "none" turns the section's off. */
+  cover?: { kind: "color" | "pattern" | "image" | "none"; value: string } | null;
+  pageBg?: string | null;
   textSize?: "s" | "m" | "l";
   /** Starred: shows in the Favorites view. */
   favorite?: boolean;

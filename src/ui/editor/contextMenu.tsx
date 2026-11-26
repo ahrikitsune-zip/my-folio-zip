@@ -10,6 +10,8 @@ import { align, cellColor, cellMenu, deleteTable, filterRows, openTableStyle, ro
 import { duplicateColumn, duplicateTable, moveColumn } from "./tables";
 import { tableAt } from "./tables";
 import { pickImages } from "./image";
+import { insertTileRow } from "./tileRow";
+import { pickDate } from "./dates";
 
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const k = (s: string) => (MAC ? s.replace(/Ctrl\+/g, "⌘").replace(/Shift\+/g, "⇧").replace(/Alt\+/g, "⌥") : s);
@@ -124,6 +126,8 @@ function items(editor: Editor): MenuItem[] {
     { label: "Picture…", onSelect: () => pickImages(e) },
     { label: "Table", disabled: inTable, onSelect: () => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
     { label: "Toggle block", onSelect: () => c().setDetails().updateAttributes("details", { open: true }).run() },
+    { label: "Row of tiles", disabled: e.isActive("tileRow"), onSelect: () => insertTileRow(e) },
+    { label: "Date…", onSelect: () => pickDate(e) },
     { label: "Checklist", onSelect: () => c().toggleTaskList().run() },
     { label: "Divider line", onSelect: () => c().setHorizontalRule().run() },
     { label: "Code block", onSelect: () => c().toggleCodeBlock().run() }

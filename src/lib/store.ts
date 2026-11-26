@@ -400,7 +400,7 @@ async function emptyOldTrash() {
 }
 
 /** Every checklist item in every page, in page order. `index` counts all checklist items in that page. */
-export interface Todo { pageId: string; index: number; text: string; checked: boolean }
+export interface Todo { pageId: string; index: number; text: string; checked: boolean; due?: string }
 export function todos(state = s): Todo[] {
   const out: Todo[] = [];
   for (const p of items(state)) {
@@ -411,7 +411,10 @@ export function todos(state = s): Todo[] {
       if (n.type === "taskItem") {
         const first = n.content?.find((c) => c.type === "paragraph");
         const text = first ? textOf(first) : "";
-        out.push({ pageId: p.id, index: index++, text, checked: !!n.attrs?.checked });
+        let due: string | undefined;
+        const findDate = (d: DocJSON) => { if (!due && d.type === "dateChip") due = d.attrs?.date as string; d.content?.forEach(findDate); };
+        if (first) findDate(first);
+        out.push({ pageId: p.id, index: index++, text, checked: !!n.attrs?.checked, due });
       }
       n.content?.forEach(walk);
     };

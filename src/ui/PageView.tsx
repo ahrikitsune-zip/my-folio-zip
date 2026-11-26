@@ -11,6 +11,7 @@ import { usePrefs } from "../lib/prefs";
 import { extensions } from "./editor/extensions";
 import { BoardView } from "./Board";
 import { CanvasView } from "./Canvas";
+import { CoverBanner } from "./Cover";
 import { Toolbar } from "./editor/Toolbar";
 import { Icon } from "./icons";
 import { newPage } from "./Pages";
@@ -141,6 +142,7 @@ export function PageView() {
     <>
       {editor && <Toolbar editor={editor} />}
       <div className="page-scroll">
+        <CoverBanner page={page} />
         <article className={`page ${width}`} aria-label={title || "Untitled page"}
           onMouseDown={(e) => { if (e.target === e.currentTarget && editor) { e.preventDefault(); editor.chain().focus("end").run(); } }}>
           <textarea ref={titleRef} className="page-title" rows={1} placeholder="Untitled page" value={title} aria-label="Page title"

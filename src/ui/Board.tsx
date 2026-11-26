@@ -14,6 +14,7 @@ import { Toolbar } from "./editor/Toolbar";
 import { onEditorContextMenu } from "./editor/contextMenu";
 import { textOn } from "./editor/tables";
 import { flash } from "./editor/find";
+import { CoverBanner } from "./Cover";
 import { ColorPicker } from "./ColorPicker";
 import { Icon } from "./icons";
 import { Sortable, SortableList } from "./sortable";
@@ -302,6 +303,7 @@ export function BoardView({ page }: { page: ItemRow }) {
     <>
       {editor ? <Toolbar editor={editor} /> : <div className="toolbar board-hint" aria-hidden="true">Click a note to edit it · drag notes to rearrange · drag a corner to resize</div>}
       <div className="page-scroll board-scroll" onMouseDown={(e) => { if (!(e.target as HTMLElement).closest(".note, .menu")) setActive(null); }}>
+        <CoverBanner page={page} />
         <div className="board">
           <div className="board-head">
             <input className="board-title" value={title} placeholder="Untitled board" aria-label="Board title" onChange={(e) => saveTitle(e.target.value)} />

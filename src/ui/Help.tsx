@@ -121,6 +121,8 @@ const TOPICS: Topic[] = [
       { t: "Drag section tabs left or right, and pages up or down, to put them in your own order." },
       { t: "The arrow next to Add page makes a sticky board: notes that float into columns like a pinboard." },
       { t: "A canvas page holds tiles you place anywhere. Click empty space to add one, drag a tile by its top to move it, and drag its right edge, bottom edge or corner to resize it. Tiles snap to the dots and line up with each other." },
+      { t: "On a flowing page, + Insert → Row of tiles puts up to four tiles side by side. Drag the bar between two tiles to share the width differently; the square on a tile changes its style and color. On a phone the row stacks." },
+      { t: "On a phone, canvas tiles stack in reading order: press and hold the grip on a tile, then drag, to change the order. The tile menu can also move a tile to another canvas." },
       { t: "Each tile has a style (stripe, header, tinted or plain), any color, and parts you can switch on: title, icon, a “2 of 4” progress count, and folding. Open them with the Tile button on the toolbar or the ••• on a tile." },
       { t: "On a board, click a note to write in it, drag it to rearrange, and drag its corner to make it wider or taller. The ••• on a note has its color, pin, copy, turn into a page, move and delete." },
       { t: "On a phone or tablet: press and hold, then drag." },
@@ -128,6 +130,8 @@ const TOPICS: Topic[] = [
       { t: "Pin to top keeps a page in the Pinned group at the top of the list." },
       { t: "Deleting always asks first, then moves things to the Trash for 30 days. Restore them from Trash, or delete them forever there." },
       { t: "Click the ☆ star at the top of a page to add it to Favorites." },
+      { t: "+ Insert → Date adds a date chip (Today, Tomorrow, Fri, Nov 26). Put one on a checklist item to give it a due date: overdue ones turn red, and To-do can list everything by date. Click a chip to change it." },
+      { t: "The page menu (•••) → Cover and background adds a color, pattern or photo across the top and a soft page color, for one page or the whole section." },
       { t: "To-do lists every unticked checklist item from all your pages. Tick them right there, or click a page name to open it." },
       { t: "Not synced shows pages changed on this device that haven't reached Google Drive yet." }
     ]
