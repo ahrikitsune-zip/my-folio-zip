@@ -21,6 +21,8 @@ export interface Prefs {
   /** Font and text size for pages that don't pick their own. */
   pageFont?: "inter" | "lexend" | "serif" | "hand" | "mono";
   textSize?: "s" | "m" | "l";
+  /** Hide handwriting written on top of pages (this device only). */
+  hideInk?: boolean;
 }
 const DEFAULTS: Prefs = { left: "pinned", right: "pinned", theme: "system", themeId: "sea-peony-rosewood", darkPage: false, pageWidth: "wide", collapsed: [] };
 

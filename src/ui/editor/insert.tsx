@@ -1,4 +1,5 @@
 // The + Insert menu, links to other pages, and dates.
+import { insertDrawing } from "./inkBlock";
 import { useMemo, useState } from "react";
 import { Extension } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
@@ -72,6 +73,7 @@ export function insertMenu(e: Editor): MenuItem[] {
   return [
     { label: "Table", hint: "3 × 3", disabled: inTable, onSelect: () => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
     { label: "Picture…", onSelect: () => pickImages(e) },
+    { label: "Drawing", hint: "pen", onSelect: () => insertDrawing(e) },
     { label: "Checklist", hint: "[ ]", onSelect: () => c().toggleTaskList().run() },
     { label: "Toggle block", onSelect: () => c().setDetails().updateAttributes("details", { open: true }).run() },
     { label: "Row of tiles", hint: "2–4 side by side", disabled: e.isActive("tileRow"), onSelect: () => insertTileRow(e) },

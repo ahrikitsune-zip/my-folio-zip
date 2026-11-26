@@ -328,11 +328,11 @@ const SNAP_EVERY = 10 * 60 * 1000, SNAP_SLOTS = 30;
 /** Earlier versions of a page (or note or tile): saved snapshots and versions that lost a sync conflict, newest first. */
 export function history(pageId: string, state = s) {
   const cid = contentId(pageId);
-  const out: { id: string; at: number; saved: number; device: string; doc: DocJSON; conflict: boolean }[] = [];
+  const out: { id: string; at: number; saved: number; device: string; doc: DocJSON; ink?: unknown[]; conflict: boolean }[] = [];
   for (const r of state.recs.values()) {
     if (r.data.type !== "history" || r.data.of !== cid || r.data.data.type !== "content") continue;
     const c = r.data.data.content;
-    out.push({ id: r.id, at: r.data.at, saved: r.updatedAt, device: r.data.device, doc: c.doc ?? pageDocFrom(c), conflict: !r.id.startsWith("h_") });
+    out.push({ id: r.id, at: r.data.at, saved: r.updatedAt, device: r.data.device, doc: c.doc ?? pageDocFrom(c), ink: c.ink, conflict: !r.id.startsWith("h_") });
   }
   return out.sort((a, b) => b.at - a.at);
 }
@@ -353,14 +353,28 @@ async function snapshot(pageId: string, force = false) {
   await write(slot, { type: "history", of: cid, at: cur.updatedAt, device: cur.device, data: cur.data }, true);
 }
 /** Put an earlier version back; the current one is kept as a version first, so nothing is lost. */
-export async function restoreVersion(pageId: string, doc: DocJSON) {
+const contentOf = (pageId: string): Content => { const r = s.recs.get(contentId(pageId)); return r && r.data.type === "content" ? r.data.content : {}; };
+
+export async function restoreVersion(pageId: string, doc: DocJSON, ink?: unknown[]) {
   await snapshot(pageId, true);
-  await write(contentId(pageId), { type: "content", content: { doc } });
+  await write(contentId(pageId), { type: "content", content: ink ? { doc, ink } : { doc } });
 }
 
 export async function setPageDoc(pageId: string, doc: DocJSON) {
   await snapshot(pageId);
-  await write(contentId(pageId), { type: "content", content: { doc } });
+  const { ink } = contentOf(pageId);
+  await write(contentId(pageId), { type: "content", content: ink?.length ? { doc, ink } : { doc } });
+}
+
+/** Handwriting written on top of a page or canvas. */
+export function pageInk(pageId: string, state = s): unknown[] {
+  const r = state.recs.get(contentId(pageId));
+  return (r && r.data.type === "content" && r.data.content.ink) || [];
+}
+export async function setPageInk(pageId: string, ink: unknown[]) {
+  await snapshot(pageId);
+  const c = contentOf(pageId);
+  await write(contentId(pageId), { type: "content", content: { doc: c.doc ?? pageDoc(pageId), ink } });
 }
 /** The section a page lives in (sub-pages live under a page). */
 export function sectionOf(page: ItemRow | undefined, state = s): ItemRow | undefined {

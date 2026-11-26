@@ -12,6 +12,7 @@ import { VIEWS, ViewScreen } from "./Views";
 import { SearchDialog } from "./Search";
 import { ImageViewerHost } from "./ImageViewer";
 import { MarkupHost } from "./Markup";
+import { PenHost } from "./ink/PenHost";
 import { pageLook, pageMenu } from "./PageMenu";
 import { pageDecor } from "./Cover";
 import { archive, chooseSectionTemplate, duplicate, moveTo } from "./Organize";
@@ -230,6 +231,7 @@ export function Shell() {
       {searching && <SearchDialog onClose={() => setSearching(false)} />}
       <ImageViewerHost />
       <MarkupHost />
+      <PenHost />
     </div>
   );
 }

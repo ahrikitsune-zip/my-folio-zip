@@ -15,6 +15,7 @@ import { CoverBanner } from "./Cover";
 import { Toolbar } from "./editor/Toolbar";
 import { Icon } from "./icons";
 import { newPage } from "./Pages";
+import { InkLayer, PenButton, PenToolButton } from "./ink/InkLayer";
 
 const EMPTY: DocJSON = { type: "doc", content: [{ type: "paragraph" }] };
 
@@ -141,7 +142,7 @@ export function PageView() {
 
   return (
     <>
-      {editor && <Toolbar editor={editor} />}
+      {editor && <Toolbar editor={editor} trailing={<PenToolButton pageId={page.id} />} />}
       <div className="page-scroll">
         <CoverBanner page={page} />
         <article className={`page ${width}`} aria-label={title || "Untitled page"}
@@ -160,8 +161,10 @@ export function PageView() {
           <div className="page-meta">{created}</div>
           <EditorContent editor={editor} className="page-body-wrap" />
           {editor && <TableBar editor={editor} />}
+          <InkLayer pageId={page.id} />
         </article>
       </div>
+      <PenButton pageId={page.id} />
     </>
   );
 }

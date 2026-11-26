@@ -47,7 +47,7 @@ export interface Item {
 }
 
 /** Page body: a rich-text document (TipTap/ProseMirror JSON). `text` is the phase 1 plain-text body, read once and converted. */
-export interface Content { text?: string; doc?: DocJSON }
+export interface Content { text?: string; doc?: DocJSON; /** Handwriting on top of the page (write-on-the-page / canvas pen layer). */ ink?: unknown[] }
 export interface DocJSON { type: string; content?: DocJSON[]; attrs?: Record<string, unknown>; text?: string; marks?: { type: string; attrs?: Record<string, unknown> }[] }
 
 /** Shared across devices: where you were, and what you opened recently. */

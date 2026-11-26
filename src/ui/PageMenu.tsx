@@ -1,6 +1,8 @@
 // The page menu (••• in the top bar): page font and text size, page info, focus mode, new window, print, delete.
 import { editedAt, getItem, imageInfo, path, pageDoc, sectionOf, todos, updateItem, useApp, type ItemRow } from "../lib/store";
-import { getPrefs, usePrefs } from "../lib/prefs";
+import { getPrefs, setPrefs, usePrefs } from "../lib/prefs";
+import { startPen } from "./ink/session";
+import { layerId } from "./ink/InkLayer";
 import type { DocJSON, Item } from "../lib/model";
 import { openDialog, type MenuItem } from "./overlays";
 import { deleteItem } from "./Sidebar";
@@ -116,6 +118,10 @@ export function pageMenu(page: ItemRow, focus: () => void): MenuItem[] {
     { label: "Move to…", separatorBefore: true, onSelect: () => moveTo(page) },
     { label: "Duplicate", onSelect: () => void duplicate(page) },
     { label: "Archive", onSelect: () => void archive(page) },
+    ...(page.layout !== "board" ? [
+      { label: "Write on the page", hint: "pen", separatorBefore: true, onSelect: () => startPen(layerId(page.id)) },
+      { label: getPrefs().hideInk ? "Show handwriting" : "Hide handwriting", onSelect: () => setPrefs({ hideInk: !getPrefs().hideInk }) }
+    ] : []),
     { label: "Focus mode", hint: "Ctrl+Shift+F", separatorBefore: true, onSelect: focus },
     { label: "Open in a new window", onSelect: () => openInNewWindow(page.id) },
     { label: flowing ? "Print or save as PDF" : "Print", hint: "Ctrl+P", onSelect: () => window.print() },

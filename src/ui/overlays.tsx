@@ -10,6 +10,8 @@ export interface MenuItem {
   sub?: MenuItem[];
   /** A small note line (not clickable), e.g. a tip at the bottom of the menu. */
   note?: boolean;
+  /** A color dot before the label. */
+  swatch?: string;
 }
 type Overlay =
   | { kind: "menu"; x: number; y: number; items: MenuItem[]; header?: (close: () => void) => ReactNode }
@@ -118,7 +120,7 @@ function MenuItems({ items, open, setOpen }: { items: MenuItem[]; open: number |
                 if (it.sub) { setOpen(i); const b = e.currentTarget; setTimeout(() => (b.parentElement?.querySelector(".menu.sub button:not(:disabled)") as HTMLButtonElement | null)?.focus()); return; }
                 close(); it.onSelect();
               }}>
-              <span>{it.label}</span>{it.hint && <kbd>{it.hint}</kbd>}{it.sub && <span className="menu-more" aria-hidden="true">›</span>}
+              {it.swatch && <span className="menu-swatch" style={{ background: it.swatch }} aria-hidden="true" />}<span>{it.label}</span>{it.hint && <kbd>{it.hint}</kbd>}{it.sub && <span className="menu-more" aria-hidden="true">›</span>}
             </button>
           )}
           {it.sub && open === i && <SubMenu items={it.sub} />}

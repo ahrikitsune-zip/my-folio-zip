@@ -136,7 +136,7 @@ function History({ id, close }: { id: string; close: () => void }) {
         <button className="btn" onClick={close}>Close</button>
         {v && <button className="btn primary" onClick={async () => {
           if (!(await confirmBox("Restore this version?", `The page goes back to how it was on ${when(v.at)}. What it says now is kept in the history, so you can switch back.`, "Restore"))) return;
-          await restoreVersion(id, v.doc);
+          await restoreVersion(id, v.doc, v.ink);
           close();
           showToast("Earlier version restored");
         }}>Restore this version</button>}

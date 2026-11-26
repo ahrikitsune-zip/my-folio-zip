@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { generateHTML } from "@tiptap/core";
 import {
-  children, createItem, docTitle, getItem, isAlive, items, pageDoc, restoreItem, saveTileDefaults, setFind, setPageDoc, setTodoChecked,
+  children, createItem, docTitle, getItem, isAlive, items, pageDoc, pageInk, restoreItem, saveTileDefaults, setFind, setPageDoc, setTodoChecked,
   sharedState, todos, trashItem, updateItem, useApp, type ItemRow
 } from "../lib/store";
 import type { DocJSON, Item } from "../lib/model";
@@ -21,6 +21,8 @@ import { ItemMark, pickIcon } from "./IconPicker";
 import { Caret, Icon } from "./icons";
 import { confirmBox, openDialog, openMenu, showToast, type MenuItem } from "./overlays";
 import { Sortable, SortableList } from "./sortable";
+import { InkLayer, PenButton, PenToolButton } from "./ink/InkLayer";
+import { maxY, scaleStroke, bbox, type Box, type Stroke } from "./ink/geom";
 
 const GRID = 22;           // the dot spacing; tiles snap to it
 const SNAP = 8;            // distance at which a tile lines up with another tile's edge
@@ -377,7 +379,19 @@ export function CanvasView({ page }: { page: ItemRow }) {
   // Phone: tiles stack in reading order (top to bottom, then left to right).
   const reading = [...tiles].sort((a, b) => (a.y ?? 0) - (b.y ?? 0) || (a.x ?? 0) - (b.x ?? 0));
   const width = Math.max(0, ...tiles.map((t) => (t.x ?? 0) + (t.w ?? 330))) + 400;
-  const height = Math.max(0, ...tiles.map((t) => (t.y ?? 0))) + 700;
+  const ink = pageInk(page.id, app) as Stroke[];
+  const inkBox = ink.length ? bbox(ink) : null;
+  const height = Math.max(Math.max(0, ...tiles.map((t) => (t.y ?? 0))) + 700, Math.ceil(maxY(ink)) + 300);
+  const widthAll = Math.max(width, inkBox ? Math.ceil(inkBox.x + inkBox.w) + 200 : 0);
+  /** Lasso some handwriting, then "Make a tile": it moves into a new tile at the same spot. */
+  const inkToTile = async (picked: Stroke[], b: Box) => {
+    const pad = 8, innerW = Math.max(160, b.w + pad * 2), k = 1000 / innerW;
+    const id = await newTile(page.id, b.x - pad - 16, b.y - pad - 44);
+    await updateItem(id, { w: Math.ceil(innerW + 32) });
+    const strokes = picked.map((s) => scaleStroke(s, k, -(b.x - pad), -(b.y - pad)));
+    await setPageDoc(id, { type: "doc", content: [{ type: "ink", attrs: { strokes, h: Math.ceil((b.h + pad * 2) * k), paper: "plain" } }, { type: "paragraph" }] });
+    showToast("Your handwriting is now a tile");
+  };
   const act = active ? getItem(active.id, app) : undefined;
   const created = new Date(page.createdAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
@@ -421,9 +435,10 @@ export function CanvasView({ page }: { page: ItemRow }) {
           <input className="board-title" value={title} placeholder="Untitled canvas" aria-label="Canvas title" onChange={(e) => { setTitle(e.target.value); void updateItem(page.id, { title: e.target.value }); }} />
           <span className="board-meta"><CanvasIcon /> Canvas · {created}</span>
           <span className="sp" />
+          {!narrow && <PenToolButton pageId={page.id} className="btn sm pen-head" />}
           <button className="btn sm" onClick={addNext}>{Icon.plus()} Tile</button>
         </div>
-        <div ref={area} className={`canvas-area${narrow ? " stacked" : ""}`} style={narrow ? undefined : { width, height }} onMouseDown={onAreaDown}>
+        <div ref={area} className={`canvas-area${narrow ? " stacked" : ""}`} style={narrow ? undefined : { width: widthAll, height }} onMouseDown={onAreaDown}>
           {narrow ? (
             // Phone: tiles stack in reading order. Press and hold the grip, then drag, to change the order.
             <SortableList ids={reading.map((t) => t.id)} axis="y" onReorder={(ids) => restack(reading, ids)}>
@@ -449,9 +464,11 @@ export function CanvasView({ page }: { page: ItemRow }) {
               <Toolbar editor={editor} floating trailing={tileBtn} reserve={70} />
             </div>
           )}
+          {!narrow && <InkLayer pageId={page.id} fixedScale={1} onMakeTile={(p, b) => void inkToTile(p, b)} />}
           {tiles.length === 0 && <p className="canvas-empty">{narrow ? <>Tap <b>+ Tile</b> to add your first tile.</> : <>Click anywhere on the dots to add a tile, or use <b>+ Tile</b>.</>}</p>}
         </div>
       </div>
+      {!narrow && <PenButton pageId={page.id} />}
     </>
   );
 }

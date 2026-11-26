@@ -95,6 +95,18 @@ const TOPICS: Topic[] = [
     ]
   },
   {
+    id: "pen", title: "Pen and handwriting",
+    tips: [
+      { t: "The round pen button at the bottom right lets you write anywhere on a page or a canvas. Done (or Esc) puts the pen away; your text is editable again." },
+      { t: "For a drawing inside your text (also in sticky notes and tiles), use + → Drawing. It grows as you write near the bottom, or drag the bar under it. Its ••• picks lined, grid or dotted paper." },
+      { t: "The pen follows S Pen pressure. Hold the S Pen's side button to erase as you go." },
+      { t: "A finger scrolls the page and a palm resting on the screen is ignored, so only the pen writes. Turn on the hand button to draw with a finger." },
+      { t: "Lasso: circle some ink to move it (drag inside the box), recolor, duplicate or delete it. On a canvas, Make a tile turns the circled handwriting into a tile." },
+      { t: "Ruler: draw along either edge for a perfectly straight line. Drag it to move it; turn it with two fingers, the mouse wheel, or the arrow keys. It clicks into place at 0°, 45° and 90°." },
+      { t: "Hide handwriting (page •••) hides it on this device. Handwriting syncs and is kept in page history, but it isn't searchable." }
+    ]
+  },
+  {
     id: "tables", title: "Tables",
     tips: [
       { t: "The table button in the toolbar adds a 3 × 3 table with a header row." },

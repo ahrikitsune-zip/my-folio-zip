@@ -13,6 +13,7 @@ import { TileCell, TileRow } from "./tileRow";
 import TextAlign from "@tiptap/extension-text-align";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
+import { InkBlock } from "./inkBlock";
 
 export const extensions = [
   StarterKit.configure({ link: { openOnClick: false, autolink: true }, heading: { levels: [1, 2, 3] } }),
@@ -36,4 +37,5 @@ export const extensions = [
   TextAlign.configure({ types: ["heading", "paragraph"] }),
   Subscript,
   Superscript,
+  InkBlock,
 ];
