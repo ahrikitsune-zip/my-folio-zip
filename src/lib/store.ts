@@ -643,7 +643,7 @@ export function imageUrl(id: string, state = s): string | null {
   const hit = urls.get(id);
   if (hit) return hit;
   const r = state.recs.get(id);
-  if (!r || r.data.type !== "image") return null;
+  if (!r || r.data.type !== "image" || !r.data.image.data) return null;
   const bin = atob(r.data.image.data);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -654,6 +654,39 @@ export function imageUrl(id: string, state = s): string | null {
 export function imageInfo(id: string, state = s) {
   const r = state.recs.get(id);
   return r && r.data.type === "image" ? { mime: r.data.image.mime, w: r.data.image.w, h: r.data.image.h } : null;
+}
+
+/* ---------------- picture cleanup ---------------- */
+
+const IMG_RE = /img_[A-Za-z0-9_-]+/g;
+/** Pictures nothing points at any more: not in a page, note, tile, template, cover, or a page version you could restore.
+ *  Pictures added in the last two days are left alone (another device may still be sending the page that uses them). */
+export function unusedImages(state = s): { id: string; bytes: number }[] {
+  const used = new Set<string>();
+  const alive = (pageId: string) => { const it = getItem(pageId, state); return !!it && !it.purged; };
+  for (const r of state.recs.values()) {
+    const d = r.data;
+    if (d.type === "image") continue;
+    if (d.type === "item") { if (!d.item.purged) for (const m of JSON.stringify(d.item).match(IMG_RE) ?? []) used.add(m); continue; }
+    if (d.type === "content") { if (alive(r.id.slice(2))) for (const m of JSON.stringify(d.content).match(IMG_RE) ?? []) used.add(m); continue; }
+    if (d.type === "history") { if (alive(d.of.slice(2))) for (const m of JSON.stringify(d.data).match(IMG_RE) ?? []) used.add(m); continue; }
+    for (const m of JSON.stringify(d).match(IMG_RE) ?? []) used.add(m);
+  }
+  const recent = Date.now() - 2 * 86400000;
+  const out: { id: string; bytes: number }[] = [];
+  for (const r of state.recs.values()) {
+    if (r.data.type !== "image" || !r.data.image.data || used.has(r.id) || r.updatedAt > recent) continue;
+    out.push({ id: r.id, bytes: Math.round((r.data.image.data.length * 3) / 4) });
+  }
+  return out;
+}
+/** Remove pictures for good. Each becomes a tiny empty marker, so your other devices remove it too. */
+export async function removeImages(ids: string[]) {
+  for (const id of ids) {
+    const u = urls.get(id);
+    if (u) { URL.revokeObjectURL(u); urls.delete(id); }
+    await write(id, { type: "image", image: { mime: "", data: "", w: 0, h: 0 } });
+  }
 }
 
 export function openView(view: View | null) {

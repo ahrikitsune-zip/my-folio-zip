@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { connectDrive, lockNow, reconnect, syncNow, useApp } from "../lib/store";
+import { connectDrive, lockNow, reconnect, removeImages, syncNow, unusedImages, useApp } from "../lib/store";
+import { confirmBox, showToast } from "./overlays";
 import { clientId, setClientId } from "../lib/drive";
 import { setPrefs, usePrefs } from "../lib/prefs";
 import { THEMES } from "../lib/themes";
@@ -113,6 +114,9 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <span>Off: on canvas pages the toolbar floats above the tile you're editing.</span>
         </label>
 
+        <h4>Storage</h4>
+        <Storage />
+
         <h4>Sync</h4>
         {local ? (
           <>
@@ -143,6 +147,25 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <button className="btn" onClick={() => { onClose(); void lockNow(); }}>{Icon.lock()} Lock now</button>
         </>}
       </div>
+    </div>
+  );
+}
+
+/** Pictures that are no longer used anywhere (removed from pages, or in pages deleted from the Trash). */
+function Storage() {
+  const app = useApp();
+  const unused = unusedImages(app);
+  const bytes = unused.reduce((n, x) => n + x.bytes, 0);
+  const mb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+  if (!unused.length) return <p className="muted small">No unused pictures. Pictures you remove from pages (or pages you delete from the Trash) show up here to clean up, after two days.</p>;
+  return (
+    <div className="row" style={{ alignItems: "center", gap: 10 }}>
+      <p className="muted" style={{ margin: 0, flex: 1 }}>{unused.length} unused {unused.length === 1 ? "picture" : "pictures"} ({mb(bytes)}). They aren't in any page, note, tile, template, cover or page version.</p>
+      <button className="btn" onClick={async () => {
+        if (!(await confirmBox(`Remove ${unused.length} unused ${unused.length === 1 ? "picture" : "pictures"}?`, `This frees ${mb(bytes)} on this device and in your Drive, and they're removed from your other devices too. Pictures still in a page are never touched. This can't be undone.`, "Remove"))) return;
+        await removeImages(unused.map((x) => x.id));
+        showToast("Unused pictures removed");
+      }}>Remove…</button>
     </div>
   );
 }
