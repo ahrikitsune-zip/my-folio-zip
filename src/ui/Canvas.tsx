@@ -66,6 +66,7 @@ function tileMenu(t: ItemRow): MenuItem[] {
     { label: "Tile settings…", onSelect: () => openTileSettings(t.id) },
     { label: "Icon or image…", onSelect: () => pickIcon(t) },
     { label: "Copy", onSelect: () => void copyTile(t) },
+    { label: "Reset size", disabled: (t.w ?? 330) === 330 && !t.h, onSelect: () => void updateItem(t.id, { w: 330, h: null }) },
     { label: "Bring to front", onSelect: () => void updateItem(t.id, { order: Math.max(0, ...children(t.parentId, "tile").map((x) => x.order)) + 1 }) },
     { label: "Delete…", danger: true, separatorBefore: true, onSelect: () => void deleteTile(t) }
   ];
@@ -177,6 +178,8 @@ function TileEditor({ t, onEditor, at }: { t: ItemRow; onEditor: (e: Editor | nu
 }
 
 interface Guide { x?: number; y?: number }
+/** True while resizing (not moving): show the size label. */
+const mode = (d: { x: number; y: number }, t: ItemRow) => d.x === (t.x ?? 0) && d.y === (t.y ?? 0);
 
 function Tile({ t, stacked, active, others, onActivate, onEditor, onGuides, z }: {
   t: ItemRow; stacked: boolean; active: boolean; others: ItemRow[]; z: number;
@@ -185,7 +188,7 @@ function Tile({ t, stacked, active, others, onActivate, onEditor, onGuides, z }:
   const app = useApp();
   const doc = pageDoc(t.id, app);
   const html = useMemo(() => { try { return generateHTML(doc as never, extensions); } catch { return ""; } }, [doc]);
-  const [drag, setDrag] = useState<{ x: number; y: number; w: number } | null>(null);
+  const [drag, setDrag] = useState<{ x: number; y: number; w: number; h: number | null } | null>(null);
   const [title, setTitle] = useState(t.title);
   const [clickAt, setClickAt] = useState<{ x: number; y: number } | null>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -193,19 +196,23 @@ function Tile({ t, stacked, active, others, onActivate, onEditor, onGuides, z }:
   useEffect(() => setTitle(t.title), [t.title]);
 
   const x = drag?.x ?? t.x ?? 0, y = drag?.y ?? t.y ?? 0, w = drag?.w ?? t.w ?? 330;
+  const h = drag ? drag.h : t.h ?? null;
   const style = t.tstyle ?? "stripe";
   const showTitle = t.showTitle !== false;
   const tasks = todos(app).filter((d) => d.pageId === t.id && d.text.trim());
   const done = tasks.filter((d) => d.checked).length;
   const collapsed = !!t.collapsible && !!t.collapsed;
 
-  /** Move or resize with the pointer; tiles snap to the dots and line up with other tiles' edges. */
-  const startDrag = (e: React.PointerEvent, mode: "move" | "resize") => {
+  /** Move or resize with the pointer; tiles snap to the dots and line up with other tiles' edges.
+   *  Resize: "w" = right edge (width), "h" = bottom edge (height), "wh" = corner (both). */
+  const startDrag = (e: React.PointerEvent, mode: "move" | "w" | "h" | "wh") => {
     if (stacked || e.button !== 0) return;
     e.preventDefault(); e.stopPropagation();
-    const h = el.current?.offsetHeight ?? 100;
-    const start = { px: e.clientX, py: e.clientY, x: t.x ?? 0, y: t.y ?? 0, w: t.w ?? 330 };
-    let cur = { x: start.x, y: start.y, w: start.w };
+    const node = el.current!;
+    // The height the tile needs for its title and text (a dragged height can only make it taller).
+    const natural = [...node.children].reduce((sum, c) => sum + ((c as HTMLElement).classList.contains("tile-head") || (c as HTMLElement).classList.contains("tile-content") ? (c as HTMLElement).offsetHeight : 0), 0) + 8;
+    const start = { px: e.clientX, py: e.clientY, x: t.x ?? 0, y: t.y ?? 0, w: t.w ?? 330, h: node.offsetHeight };
+    let cur = { x: start.x, y: start.y, w: start.w, h: t.h ?? null };
     let moved = false;
     const xs = others.flatMap((o) => [o.x ?? 0, (o.x ?? 0) + (o.w ?? 330)]);
     const ys = others.map((o) => o.y ?? 0);
@@ -220,21 +227,29 @@ function Tile({ t, stacked, active, others, onActivate, onEditor, onGuides, z }:
         const lx = near(start.x + dx, xs), rx = near(start.x + dx + start.w, xs), ty = near(start.y + dy, ys);
         if (lx !== undefined) { nx = lx; guides.push({ x: lx }); } else if (rx !== undefined) { nx = rx - start.w; guides.push({ x: rx }); }
         if (ty !== undefined) { ny = ty; guides.push({ y: ty }); }
-        cur = { x: Math.max(0, nx), y: Math.max(0, ny), w: start.w };
+        cur = { ...cur, x: Math.max(0, nx), y: Math.max(0, ny) };
       } else {
-        let nw = Math.max(MIN_W, snapG(start.w + dx));
-        const r = near(start.x + start.w + dx, xs);
-        if (r !== undefined && r - start.x >= MIN_W) { nw = r - start.x; guides.push({ x: r }); }
-        cur = { x: start.x, y: start.y, w: nw };
+        let nw = start.w, nh = cur.h;
+        if (mode !== "h") {
+          nw = Math.max(MIN_W, snapG(start.w + dx));
+          const r = near(start.x + start.w + dx, xs);
+          if (r !== undefined && r - start.x >= MIN_W) { nw = r - start.x; guides.push({ x: r }); }
+        }
+        if (mode !== "w") {
+          const raw = start.h + dy;
+          nh = raw <= natural + 6 ? null : Math.max(natural, snapG(raw));
+        }
+        cur = { ...cur, w: nw, h: nh };
       }
-      void h;
       setDrag(cur);
       onGuides(guides);
     };
     const up = () => {
       removeEventListener("pointermove", move); removeEventListener("pointerup", up);
       onGuides([]); setDrag(null);
-      if (moved) void updateItem(t.id, mode === "move" ? { x: cur.x, y: cur.y } : { w: cur.w });
+      if (!moved) return;
+      if (mode === "move") void updateItem(t.id, { x: cur.x, y: cur.y });
+      else void updateItem(t.id, { w: cur.w, h: cur.h });
     };
     addEventListener("pointermove", move); addEventListener("pointerup", up);
   };
@@ -274,7 +289,7 @@ function Tile({ t, stacked, active, others, onActivate, onEditor, onGuides, z }:
 
   return (
     <div ref={el} className={`tile s-${style}${active ? " active" : ""}${drag ? " moving" : ""}${showTitle ? "" : " no-title"}`}
-      style={{ ...(stacked ? {} : { left: x, top: y, width: w, zIndex: active || drag ? 35 : z }), ...tileLook(t).vars }}
+      style={{ ...(stacked ? {} : { left: x, top: y, width: w, minHeight: h ?? undefined, zIndex: active || drag ? 35 : z }), ...tileLook(t).vars }}
       data-tile={t.id}>
       {head}
       {!collapsed && (
@@ -284,7 +299,16 @@ function Tile({ t, stacked, active, others, onActivate, onEditor, onGuides, z }:
             : <div className="page-body tile-body tile-static" onClick={onBodyClick} dangerouslySetInnerHTML={{ __html: html || "<p></p>" }} />}
         </div>
       )}
-      {!stacked && <span className="tile-resize" aria-label="Drag to change the width" title="Drag to change the width" onPointerDown={(e) => startDrag(e, "resize")} />}
+      {!stacked && (
+        <>
+          <span className="tile-resize rx" aria-label="Drag to change the width" title="Drag to change the width" onPointerDown={(e) => startDrag(e, "w")} />
+          <span className="tile-resize ry" aria-label="Drag to change the height" title="Drag to change the height" onPointerDown={(e) => startDrag(e, "h")} />
+          <span className="tile-resize rxy" aria-label="Drag to resize" title="Drag to resize" onPointerDown={(e) => startDrag(e, "wh")}>
+            <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><path d="M9 3 3 9M9 6 6 9" /></svg>
+          </span>
+          {drag && mode(drag, t) && <span className="tile-size" aria-hidden="true">{Math.round(w)} × {h ? Math.round(h) : "auto"}</span>}
+        </>
+      )}
     </div>
   );
 }
@@ -338,7 +362,11 @@ export function CanvasView({ page }: { page: ItemRow }) {
   };
 
   // Floating toolbar: above the tile being edited (inside the canvas, so it scrolls with it).
-  const floatAt = act && !narrow && !prefs.fixedToolbar ? { left: Math.max(0, act.x ?? 0), top: (act.y ?? 0) - 50 } : null;
+  // Above the tile when there's room; below it for a tile at the very top, so it never covers the page title.
+  const actH = act ? ((area.current?.querySelector(`[data-tile="${act.id}"]`) as HTMLElement | null)?.offsetHeight ?? 120) : 0;
+  const floatAt = act && !narrow && !prefs.fixedToolbar
+    ? { left: Math.max(0, act.x ?? 0), top: (act.y ?? 0) >= 50 ? (act.y ?? 0) - 50 : (act.y ?? 0) + actH + 8 }
+    : null;
   const tileBtn = act ? (
     <button type="button" className="tb-btn tile-btn" aria-label="Tile settings" title="Tile settings" onClick={() => openTileSettings(act.id)}>
       <span className="tile-chip" style={tileLook(act).vars} />Tile
@@ -348,7 +376,7 @@ export function CanvasView({ page }: { page: ItemRow }) {
   return (
     <>
       {editor && !floatAt ? <Toolbar editor={editor} trailing={tileBtn} reserve={70} />
-        : <div className="toolbar board-hint" aria-hidden="true">{narrow ? "Tap a tile to edit it · + Tile adds one" : "Click empty space to add a tile · drag a tile by its top to move it · drag its right edge to resize"}</div>}
+        : <div className="toolbar board-hint" aria-hidden="true">{narrow ? "Tap a tile to edit it · + Tile adds one" : "Click empty space to add a tile · drag a tile by its top to move it · drag its edges or corner to resize"}</div>}
       <div ref={scroller} className="page-scroll canvas-scroll" onMouseDown={(e) => { if (!(e.target as HTMLElement).closest(".tile, .toolbar, .menu, .canvas-area")) setActive(null); }}>
         <div className="canvas-head">
           <input className="board-title" value={title} placeholder="Untitled canvas" aria-label="Canvas title" onChange={(e) => { setTitle(e.target.value); void updateItem(page.id, { title: e.target.value }); }} />

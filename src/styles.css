@@ -550,7 +550,7 @@ button.view-open:hover { background: color-mix(in srgb, var(--page-fg) 5%, trans
 .canvas-scroll { background-color: var(--page-bg); background-image: radial-gradient(color-mix(in srgb, var(--page-fg) 16%, transparent) 1px, transparent 1px); background-size: 22px 22px; background-attachment: local; overflow: auto; }
 .canvas-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 22px 28px 8px; position: sticky; left: 0; max-width: calc(100vw - 40px); }
 .canvas-head .btn.sm { align-self: center; }
-.canvas-area { position: relative; margin: 64px 28px 28px; min-height: 60vh; cursor: crosshair; }
+.canvas-area { position: relative; margin: 14px 28px 28px; min-height: 60vh; cursor: crosshair; }
 .canvas-area.stacked { display: flex; flex-direction: column; gap: 14px; margin: 10px 14px 40vh; cursor: auto; width: auto !important; height: auto !important; }
 .canvas-empty { position: absolute; left: 0; top: 0; padding: 12px 16px; border: 1.5px dashed color-mix(in srgb, var(--page-fg) 25%, transparent); border-radius: 12px; color: var(--page-muted); pointer-events: none; margin: 0; }
 .canvas-area.stacked .canvas-empty { position: static; }
@@ -583,9 +583,18 @@ button.view-open:hover { background: color-mix(in srgb, var(--page-fg) 5%, trans
 .tile .tile-body > :last-child { margin-bottom: 0; }
 .tile .tile-body h1 { font-size: 20px; } .tile .tile-body h2 { font-size: 17px; } .tile .tile-body h3 { font-size: 15px; }
 .tile-static { cursor: text; min-height: 1.6em; }
-.tile-resize { position: absolute; top: 10px; bottom: 10px; right: -5px; width: 10px; cursor: ew-resize; border-radius: 4px; }
-.tile-resize::after { content: ""; position: absolute; top: 50%; left: 3px; width: 4px; height: 30px; margin-top: -15px; border-radius: 2px; background: var(--accent); opacity: 0; transition: opacity .12s; }
+.tile { display: flex; flex-direction: column; }
+.tile-content { flex: 1; }
+.tile-resize { position: absolute; z-index: 3; }
+.tile-resize.rx { top: 10px; bottom: 14px; right: -5px; width: 10px; cursor: ew-resize; }
+.tile-resize.ry { left: 14px; right: 14px; bottom: -5px; height: 10px; cursor: ns-resize; }
+.tile-resize.rx::after, .tile-resize.ry::after { content: ""; position: absolute; border-radius: 2px; background: var(--accent); opacity: 0; transition: opacity .12s; }
+.tile-resize.rx::after { top: 50%; left: 3px; width: 4px; height: 30px; margin-top: -15px; }
+.tile-resize.ry::after { left: 50%; top: 3px; height: 4px; width: 30px; margin-left: -15px; }
 .tile:hover .tile-resize::after, .tile.active .tile-resize::after { opacity: .55; }
+.tile-resize.rxy { right: 2px; bottom: 2px; width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; cursor: nwse-resize; color: var(--page-fg); background: color-mix(in srgb, var(--page-bg) 70%, transparent); opacity: 0; transition: opacity .12s; touch-action: none; }
+.tile:hover .tile-resize.rxy, .tile.active .tile-resize.rxy { opacity: .8; }
+.tile-size { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); background: var(--fg); color: var(--bg); font-size: 11.5px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; z-index: 4; }
 .tile-toolbar { position: absolute; z-index: 40; width: min(620px, calc(100vw - 80px)); }
 .toolbar.floating { border: 1px solid var(--page-line, var(--line)); border-radius: 10px; box-shadow: 0 8px 24px rgba(20,30,60,.16); background: var(--page-bg); padding: 2px 6px; min-height: 0; }
 .tile-btn { width: auto !important; padding: 0 8px; gap: 6px; display: inline-flex !important; align-items: center; font-size: 13px; font-weight: 600; color: var(--page-fg) !important; }

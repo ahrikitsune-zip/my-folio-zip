@@ -33,12 +33,13 @@ const tile = (p, text) => p.locator(".tile", { hasText: text });
   const box = await area.boundingBox();
 
   // Click empty space → a tile appears there, ready to type in
-  await p.mouse.click(box.x + 40, box.y + 30);
+  await p.mouse.click(box.x + 30, box.y + 4);
   await p.locator(".tile.active .ProseMirror").waitFor();
   await p.keyboard.type("Homepage hero options\nTest timeline");
   await p.locator(".tile.active .tile-title").fill("Agenda");
   await p.locator(".tile.active .tile-title").press("Enter");
   await p.waitForTimeout(200);
+  log("tile at the top: y =", await p.locator(".tile.active").evaluate((el) => el.style.top), "| toolbar below it:", await p.evaluate(() => document.querySelector(".tile-toolbar").getBoundingClientRect().top > document.querySelector(".tile.active").getBoundingClientRect().bottom));
   log("floating toolbar above tile:", await p.locator(".tile-toolbar .toolbar.floating").isVisible());
   must(await p.locator(".tile-toolbar .toolbar.floating").isVisible(), "no floating toolbar");
   await p.screenshot({ path: OUT + "/canvas-editing.png" });
@@ -86,12 +87,29 @@ const tile = (p, text) => p.locator(".tile", { hasText: text });
 
   // Resize wider
   const w0 = await act.evaluate((el) => el.offsetWidth);
-  const r = await act.locator(".tile-resize").boundingBox();
+  const r = await act.locator(".tile-resize.rx").boundingBox();
   await act.hover();
   await p.mouse.move(r.x + 4, r.y + r.height / 2); await p.mouse.down();
   await p.mouse.move(r.x + 160, r.y + r.height / 2, { steps: 8 }); await p.mouse.up();
   await p.waitForTimeout(300);
   log("width:", w0, "→", await act.evaluate((el) => el.offsetWidth));
+  // Taller from the bottom edge, then both from the corner
+  const h0 = await act.evaluate((el) => el.offsetHeight);
+  const by = await act.locator(".tile-resize.ry").boundingBox();
+  await p.mouse.move(by.x + by.width / 2, by.y + 4); await p.mouse.down();
+  await p.mouse.move(by.x + by.width / 2, by.y + 140, { steps: 8 }); await p.mouse.up();
+  await p.waitForTimeout(300);
+  const h1 = await act.evaluate((el) => el.offsetHeight);
+  log("height:", h0, "→", h1);
+  must(h1 > h0 + 100, "height resize failed");
+  await act.hover();
+  const c = await act.locator(".tile-resize.rxy").boundingBox();
+  const w1 = await act.evaluate((el) => el.offsetWidth);
+  await p.mouse.move(c.x + 9, c.y + 9); await p.mouse.down();
+  await p.mouse.move(c.x - 100, c.y - 60, { steps: 8 }); await p.mouse.up();
+  await p.waitForTimeout(300);
+  log("corner:", w1, "x", h1, "→", await act.evaluate((el) => el.offsetWidth), "x", await act.evaluate((el) => el.offsetHeight));
+  must((await act.evaluate((el) => el.offsetWidth)) < w1, "corner resize failed");
 
   // Fold
   await act.getByRole("button", { name: "Fold tile" }).click();

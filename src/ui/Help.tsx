@@ -97,7 +97,7 @@ const TOPICS: Topic[] = [
       { t: "Icon or image… puts an emoji or a small picture in place of the color dot." },
       { t: "Drag section tabs left or right, and pages up or down, to put them in your own order." },
       { t: "The arrow next to Add page makes a sticky board: notes that float into columns like a pinboard." },
-      { t: "A canvas page holds tiles you place anywhere. Click empty space to add one, drag a tile by its top to move it, and drag its right edge to make it wider. Tiles snap to the dots and line up with each other." },
+      { t: "A canvas page holds tiles you place anywhere. Click empty space to add one, drag a tile by its top to move it, and drag its right edge, bottom edge or corner to resize it. Tiles snap to the dots and line up with each other." },
       { t: "Each tile has a style (stripe, header, tinted or plain), any color, and parts you can switch on: title, icon, a “2 of 4” progress count, and folding. Open them with the Tile button on the toolbar or the ••• on a tile." },
       { t: "On a board, click a note to write in it, drag it to rearrange, and drag its corner to make it wider or taller. The ••• on a note has its color, pin, copy, turn into a page, move and delete." },
       { t: "On a phone or tablet: press and hold, then drag." },
