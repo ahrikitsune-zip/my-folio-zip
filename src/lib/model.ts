@@ -18,6 +18,10 @@ export interface Item {
   /** Sections only: how the page list is ordered. Default "manual" = your own drag order. */
   pageSort?: "manual" | "edited" | "created" | "title";
   trashedAt?: number | null;
+  /** Starred: shows in the Favorites view. */
+  favorite?: boolean;
+  /** Deleted for good from the Trash. Kept as a tiny empty marker so other devices delete it too. */
+  purged?: boolean;
   createdAt: number;
 }
 

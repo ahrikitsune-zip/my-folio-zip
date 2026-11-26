@@ -1,5 +1,6 @@
-// Left panel: Pinned, Recent, and the notebook tree (notebooks inside notebooks).
-import { useApp, children, createItem, getItem, isAlive, items, openNotebook, openPage, path, reconnect, sharedState, trashItem, restoreItem, updateItem, type ItemRow } from "../lib/store";
+// Left panel: smart views, Pinned, Recent, and the notebook tree (notebooks inside notebooks).
+import { useApp, children, createItem, getItem, isAlive, items, openNotebook, openPage, openView, path, reconnect, sharedState, trashItem, restoreItem, updateItem, todos, trashed, unsyncedItems, TRASH_DAYS, type ItemRow, type View } from "../lib/store";
+import { VIEWS } from "./Views";
 import { NOTEBOOK_COLORS } from "../lib/model";
 import { sectionPresets } from "../lib/themes";
 import { getPrefs, setPrefs, usePrefs, type PanelMode } from "../lib/prefs";
@@ -39,9 +40,9 @@ export async function deleteItem(it: ItemRow) {
   const inside = it.kind !== "page" ? " and everything in it" : kids ? ` and its ${kids} sub-page${kids > 1 ? "s" : ""}` : "";
   const name = it.title || "Untitled page";
   // Always ask first, so nothing is deleted by a stray click.
-  if (!(await confirmBox(`Delete “${name}”?`, `The ${what}${inside} will be deleted. You can undo right after.`))) return;
+  if (!(await confirmBox(`Delete “${name}”?`, `The ${what}${inside} will move to the Trash. You can restore it from there for ${TRASH_DAYS} days.`))) return;
   await trashItem(it.id);
-  showToast(`Deleted “${name}”`, { label: "Undo", run: () => void restoreItem(it.id) });
+  showToast(`Moved “${name}” to the Trash`, { label: "Undo", run: () => void restoreItem(it.id) });
 }
 
 export function notebookMenu(nb: ItemRow): MenuItem[] {
@@ -81,6 +82,27 @@ function SyncChip() {
       title={sync.message || (sync.email ? `Google Drive: ${sync.email}` : undefined)}>
       <i aria-hidden="true" />{label[sync.status]}
     </button>
+  );
+}
+
+function SmartViews({ onNavigate }: { onNavigate: () => void }) {
+  const app = useApp();
+  const counts: Partial<Record<View, number>> = {
+    todo: todos(app).filter((t) => !t.checked && t.text.trim()).length,
+    unsynced: app.sync.status === "local" ? 0 : unsyncedItems(app).length,
+    trash: trashed(app).length
+  };
+  return (
+    <section className="smart" aria-label="Views">
+      {VIEWS.map((v) => (
+        <div key={v.id} className={`row-item${app.view === v.id ? " on" : ""}`}>
+          <button className="lbl" aria-current={app.view === v.id ? "page" : undefined} onClick={() => { openView(v.id); onNavigate(); }}>
+            <span className="view-ic">{v.icon()}</span><span className="txt">{v.label}</span>
+            {!!counts[v.id] && <span className={`n${v.id === "unsynced" ? " warn" : ""}`}>{counts[v.id]}</span>}
+          </button>
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -129,6 +151,7 @@ export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onN
       </div>
       <div className="side-sync"><SyncChip /></div>
       <div className="side-scroll">
+        <SmartViews onNavigate={onNavigate} />
         {pinnedItems.length > 0 && (
           <section>
             <h2 className="sec-h">Pinned</h2>

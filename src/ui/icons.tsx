@@ -17,6 +17,13 @@ export const Icon = {
   lock: () => <I><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></I>,
   cloud: () => <I><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5z" /></I>,
   help: () => <I size={18}><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6" /><path d="M12 17.2v.1" /></I>,
+  star: (on = false) => <I fill={on ? "currentColor" : "none"}><path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" /></I>,
+  pages: () => <I><path d="M8 3h8l4 4v12H8z" /><path d="M4 7v14h12" /></I>,
+  todo: () => <I><rect x="3" y="4" width="6" height="6" rx="1" /><path d="m4.5 7 1.2 1.2L8 6" /><path d="M13 7h8M13 17h8" /><rect x="3" y="14" width="6" height="6" rx="1" /></I>,
+  cloudOff: () => <I><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5z" /><path d="M12 11v4M12 17.5v.1" /></I>,
+  trash: () => <I><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></I>,
+  book: () => <I><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></I>,
+  tab: () => <I><path d="M3 20V9a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8" /></I>,
   home: () => <I><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" /></I>
 };
 

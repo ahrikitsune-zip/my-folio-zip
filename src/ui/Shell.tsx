@@ -8,6 +8,7 @@ import { PagesPanel } from "./Pages";
 import { PageView } from "./PageView";
 import { Settings } from "./Settings";
 import { Help } from "./Help";
+import { VIEWS, ViewScreen } from "./Views";
 import { Icon } from "./icons";
 import { ItemMark, pickIcon } from "./IconPicker";
 import { Sortable, SortableList, moveBy } from "./sortable";
@@ -104,6 +105,7 @@ export function Shell() {
 
   const nbPath = path(app.nav.notebookId, app);
   const nb = getItem(app.nav.notebookId, app);
+  const page = getItem(app.nav.pageId, app);
   const left = narrow ? "hidden" : prefs.left;
   const right = narrow ? "hidden" : prefs.right;
 
@@ -115,7 +117,7 @@ export function Shell() {
         <header className="topbar">
           {narrow && <button className="ibtn big" aria-label="Open notebooks" onClick={() => setDrawer("left")}>{Icon.menu()}</button>}
           <nav className="crumbs" aria-label="Where you are">
-            {nbPath.map((p, i) => (
+            {app.view ? <span className="cur">{VIEWS.find((v) => v.id === app.view)!.label}</span> : nbPath.map((p, i) => (
               <span key={p.id} className={i === nbPath.length - 1 ? "cur" : ""}>
                 {i > 0 && <span className="slash" aria-hidden="true">/</span>}
                 {i === nbPath.length - 1 && nb ? (
@@ -125,11 +127,20 @@ export function Shell() {
             ))}
           </nav>
           <span className="sp" />
+          {!app.view && page && (
+            <button className={`ibtn star-btn${page.favorite ? " on" : ""}${narrow ? " big" : ""}`} aria-pressed={!!page.favorite}
+              aria-label={page.favorite ? "Remove from favorites" : "Add to favorites"} title={page.favorite ? "Remove from favorites" : "Add to favorites"}
+              onClick={() => void updateItem(page.id, { favorite: !page.favorite })}>{Icon.star(!!page.favorite)}</button>
+          )}
           <button className={`ibtn help-btn${narrow ? " big" : ""}`} aria-label="Help and tips" title="Help & tips (Ctrl+/)" onClick={() => setHelp(true)}>{Icon.help()}</button>
           {narrow && <button className="ibtn big" aria-label="Open pages" onClick={() => setDrawer("right")}>{Icon.page()}</button>}
         </header>
-        {app.nav.notebookId ? <Tabs notebookId={app.nav.notebookId} /> : <div className="tabs" />}
-        <div className="page-wrap"><PageView /></div>
+        {app.view ? <ViewScreen view={app.view} /> : (
+          <>
+            {app.nav.notebookId ? <Tabs notebookId={app.nav.notebookId} /> : <div className="tabs" />}
+            <div className="page-wrap"><PageView /></div>
+          </>
+        )}
       </main>
 
       {!narrow && (right === "pinned" ? <PagesPanel mode="pinned" onNavigate={() => {}} /> : <Strip side="right" mode={right} onPeek={() => setPeek("right")} />)}

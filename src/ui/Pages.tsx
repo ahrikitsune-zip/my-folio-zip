@@ -36,6 +36,7 @@ function pageMenu(p: ItemRow, sectionId: string, siblings: string[], manual: boo
     { label: "Rename…", onSelect: async () => { const r = await ask("Rename page", p.title || "Untitled page"); if (r) await updateItem(p.id, { title: r.text }); } },
     { label: "Icon or image…", onSelect: () => pickIcon(p) },
     { label: p.pinned ? "Unpin" : "Pin to top", onSelect: () => void updateItem(p.id, { pinned: !p.pinned }) },
+    { label: p.favorite ? "Remove from favorites" : "Add to favorites", onSelect: () => void updateItem(p.id, { favorite: !p.favorite }) },
     ...moves.map((m, k) => (k === 0 ? { ...m, separatorBefore: true } : m)),
     { label: "Delete", danger: true, separatorBefore: true, onSelect: () => void deleteItem(p) }
   ];

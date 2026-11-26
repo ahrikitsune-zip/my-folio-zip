@@ -220,6 +220,28 @@ const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
   await p.waitForFunction(() => document.querySelector(".page-title")?.value === "Stakeholder intro", null, { timeout: 15000 }).catch(() => {});
   log("laptop reopened on phone's last page:", await p.locator(".page-title").inputValue());
 
+  // Not synced view after a sync; then delete forever on the laptop removes it on the phone too
+  await p.locator(".smart").getByRole("button", { name: /^Not synced/ }).click();
+  log("laptop Not synced:", await p.locator(".view-count").innerText());
+  await p.getByRole("button", { name: "Close view" }).click();
+  await p.locator(".page-row", { hasText: "Stakeholder intro" }).getByRole("button", { name: /More for/ }).click();
+  await p.getByRole("menuitem", { name: "Delete" }).click();
+  await p.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await p.locator(".smart").getByRole("button", { name: /^Trash/ }).click();
+  await p.getByRole("button", { name: /Delete Stakeholder intro forever/ }).click();
+  await p.getByRole("dialog").getByRole("button", { name: "Delete forever" }).click();
+  await p.waitForTimeout(2500);
+  const inDrive = [...files.values()].some((f) => f.body.includes("Stakeholder"));
+  await q.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await q.waitForTimeout(2500);
+  await q.getByRole("button", { name: "Open notebooks" }).click();
+  await q.locator(".smart").getByRole("button", { name: /^Trash/ }).click();
+  const phoneTrash = await q.locator(".view-empty").innerText().catch(() => "has items");
+  await q.locator(".smart").getByRole("button", { name: /^All pages/ }).click().catch(async () => { await q.getByRole("button", { name: "Open notebooks" }).click(); await q.locator(".smart").getByRole("button", { name: /^All pages/ }).click(); });
+  const phonePages = await q.locator(".view-list .view-title").allInnerTexts();
+  log("deleted forever, gone on phone:", !phonePages.includes("Stakeholder intro"), "| phone Trash:", phoneTrash, "| readable in Drive (should be false):", inDrive);
+  if (phonePages.includes("Stakeholder intro")) throw new Error("purge did not reach the phone");
+
   console.log("\nERRORS:", errors.length ? errors : "none");
   await browser.close();
 })().catch(async (e) => { console.error("FAILED:", e.message); try { for (const c of require("playwright").chromium._browsers ?? []) {} } catch {} process.exit(1); });

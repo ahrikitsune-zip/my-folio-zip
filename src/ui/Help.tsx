@@ -20,6 +20,7 @@ const TOPICS: Topic[] = [
       { t: "Pages are on the right. A page can have sub-pages, one level deep." },
       { t: "Folio opens on the last page you had open, on any of your devices." },
       { t: "Pinned and Recent at the top of the left panel take you back to pages quickly." },
+      { t: "Views at the top of the left panel gather pages from every notebook: All pages, To-do, Favorites, Not synced and Trash." },
       { t: "Everything saves as you type. There is no Save button." }
     ]
   },
@@ -98,7 +99,10 @@ const TOPICS: Topic[] = [
       { t: "On a phone or tablet: press and hold, then drag." },
       { t: "The ↑↓ button on the page list sorts by My order, Last edited, Date created or Title." },
       { t: "Pin to top keeps a page in the Pinned group at the top of the list." },
-      { t: "Deleting always asks first, and an Undo button shows for a few seconds after." }
+      { t: "Deleting always asks first, then moves things to the Trash for 30 days. Restore them from Trash, or delete them forever there." },
+      { t: "Click the ☆ star at the top of a page to add it to Favorites." },
+      { t: "To-do lists every unticked checklist item from all your pages. Tick them right there, or click a page name to open it." },
+      { t: "Not synced shows pages changed on this device that haven't reached Google Drive yet." }
     ]
   },
   {

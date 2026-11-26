@@ -10,12 +10,17 @@ import {
 
 export type Phase = "loading" | "welcome" | "create" | "showRecovery" | "locked" | "remoteUnlock" | "ready";
 export type SyncStatus = "local" | "idle" | "syncing" | "offline" | "auth" | "error";
+/** Smart views: lists gathered from every notebook, shown instead of a page. */
+export type View = "all" | "todo" | "favorites" | "unsynced" | "trash";
 
 interface State {
   phase: Phase;
   recs: Map<string, Rec>;
   nav: { notebookId: string | null; sectionId: string | null; pageId: string | null };
   sync: { status: SyncStatus; email?: string; message?: string; last?: number };
+  view: View | null;
+  /** Ids of records saved on this device but not yet uploaded. */
+  unsynced: string[];
   pendingVault?: Vault;          // a vault found in Drive, waiting for the passphrase
   newRecovery?: string;          // shown once after setup
   version: number;
@@ -26,6 +31,8 @@ let s: State = {
   recs: new Map(),
   nav: { notebookId: null, sectionId: null, pageId: null },
   sync: { status: "local" },
+  view: null,
+  unsynced: [],
   version: 0
 };
 let dek: CryptoKey | null = null;
@@ -64,6 +71,8 @@ async function openWithKey(key: CryptoKey) {
   }
   set({ recs, phase: "ready" });
   restoreLastOpened();
+  void emptyOldTrash();
+  void refreshUnsynced();
   startSyncLoop();
 }
 
@@ -198,6 +207,7 @@ export async function syncNow(): Promise<void> {
       for (const l of losers) await keepLoser(l);
       if (res.pulled.length) await reload(res.pulled);
       set({ sync: { status: "idle", email: drive.email, last: Date.now() } });
+      void refreshUnsynced();
     } catch (e) {
       if (e instanceof AuthNeeded) set({ sync: { ...s.sync, status: "auth" } });
       else set({ sync: { ...s.sync, status: navigator.onLine ? "error" : "offline", message: (e as Error).message } });
@@ -235,7 +245,13 @@ async function write(id: string, data: RecordData, sync = true) {
   set({ recs });
   const old = await local.get(id);
   await local.put({ id, updatedAt, device: DEVICE, env: await encryptJson(dek!, data), dirty: true, remoteId: old?.remoteId, remoteModified: old?.remoteModified });
+  if (!s.unsynced.includes(id)) set({ unsynced: [...s.unsynced, id] });
   if (sync) scheduleSync();
+}
+
+export async function refreshUnsynced() {
+  const ids = (await local.dirty()).map((r) => r.id);
+  set({ unsynced: ids });
 }
 
 /* ---------------- reading helpers ---------------- */
@@ -343,6 +359,82 @@ export function sortedPages(parentId: string, sort: Item["pageSort"] = "manual",
 export const trashItem = (id: string) => updateItem(id, { trashedAt: Date.now() });
 export const restoreItem = (id: string) => updateItem(id, { trashedAt: null });
 
+/** Things in the Trash: deleted themselves (not just inside something deleted), newest first. */
+export function trashed(state = s): ItemRow[] {
+  return items(state)
+    .filter((i) => i.trashedAt && !i.purged && (!i.parentId || isAlive(i.parentId, state)))
+    .sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0));
+}
+export const TRASH_DAYS = 30;
+
+/** Delete for good: the item and everything inside it become empty markers, and page text is wiped. */
+export async function purgeItem(id: string) {
+  const all = items();
+  const ids = [id];
+  for (let i = 0; i < ids.length; i++) for (const c of all) if (c.parentId === ids[i]) ids.push(c.id);
+  const now = Date.now();
+  for (const x of ids) {
+    const it = getItem(x);
+    if (!it) continue;
+    await write(x, { type: "item", item: { kind: it.kind, parentId: it.parentId, title: "", order: it.order, createdAt: it.createdAt, trashedAt: it.trashedAt ?? now, purged: true } });
+    if (it.kind === "page" && s.recs.has(contentId(x))) await write(contentId(x), { type: "content", content: { doc: { type: "doc", content: [{ type: "paragraph" }] } } });
+  }
+}
+export async function emptyTrash() { for (const t of trashed()) await purgeItem(t.id); }
+async function emptyOldTrash() {
+  const cutoff = Date.now() - TRASH_DAYS * 86400000;
+  for (const t of trashed()) if ((t.trashedAt ?? 0) < cutoff) await purgeItem(t.id);
+}
+
+/** Every checklist item in every page, in page order. `index` counts all checklist items in that page. */
+export interface Todo { pageId: string; index: number; text: string; checked: boolean }
+export function todos(state = s): Todo[] {
+  const out: Todo[] = [];
+  for (const p of items(state)) {
+    if (p.kind !== "page" || !isAlive(p.id, state)) continue;
+    const doc = pageDoc(p.id, state);
+    let index = 0;
+    const walk = (n: DocJSON) => {
+      if (n.type === "taskItem") {
+        const first = n.content?.find((c) => c.type === "paragraph");
+        const text = first ? textOf(first) : "";
+        out.push({ pageId: p.id, index: index++, text, checked: !!n.attrs?.checked });
+      }
+      n.content?.forEach(walk);
+    };
+    walk(doc);
+  }
+  return out;
+}
+const textOf = (n: DocJSON): string => (n.text ?? "") + (n.content?.map(textOf).join("") ?? "");
+
+/** Tick or untick one checklist item from outside its page (the To-do view). */
+export async function setTodoChecked(pageId: string, index: number, checked: boolean) {
+  const doc: DocJSON = JSON.parse(JSON.stringify(pageDoc(pageId)));
+  let i = 0, hit = false;
+  const walk = (n: DocJSON) => {
+    if (n.type === "taskItem") { if (i++ === index) { n.attrs = { ...n.attrs, checked }; hit = true; } }
+    n.content?.forEach(walk);
+  };
+  walk(doc);
+  if (hit) await setPageDoc(pageId, doc);
+}
+
+/** Records waiting to upload, as the pages and notebooks they belong to. */
+export function unsyncedItems(state = s): ItemRow[] {
+  const seen = new Set<string>();
+  for (const id of state.unsynced) {
+    const itemId = id.startsWith("c_") ? id.slice(2) : id;
+    const it = getItem(itemId, state);
+    if (it && !it.purged) seen.add(itemId);
+  }
+  return [...seen].map((id) => getItem(id, state)!).filter(Boolean);
+}
+
+export function openView(view: View | null) {
+  set({ view });
+}
+
 export async function saveSwatches(swatches: string[]) {
   await write(STATE_ID, { type: "state", state: { ...sharedState(), swatches } });
 }
@@ -373,7 +465,7 @@ export function openPage(pageId: string, byUser = true) {
   const page = getItem(pageId);
   if (!page || page.kind !== "page") return;
   const sec = sectionOf(page);
-  set({ nav: { pageId, sectionId: sec?.id ?? null, notebookId: sec?.parentId ?? null } });
+  set({ nav: { pageId, sectionId: sec?.id ?? null, notebookId: sec?.parentId ?? null }, view: null });
   if (byUser) {
     navigatedSinceLaunch = true;
     const st = sharedState();
@@ -390,7 +482,7 @@ export function openSection(sectionId: string, byUser = true) {
   if (byUser) navigatedSinceLaunch = true;
   const first = children(sectionId, "page")[0];
   if (first) return openPage(first.id, byUser);
-  set({ nav: { notebookId: sec.parentId, sectionId, pageId: null } });
+  set({ nav: { notebookId: sec.parentId, sectionId, pageId: null }, view: null });
 }
 
 export function openNotebook(notebookId: string) {
@@ -399,7 +491,7 @@ export function openNotebook(notebookId: string) {
   if (recent) return openPage(recent.pageId);
   const first = children(notebookId, "section")[0];
   if (first) return openSection(first.id);
-  set({ nav: { notebookId, sectionId: null, pageId: null } });
+  set({ nav: { notebookId, sectionId: null, pageId: null }, view: null });
 }
 
 function restoreLastOpened() {
