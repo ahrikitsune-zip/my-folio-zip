@@ -91,7 +91,13 @@ function noteMenu(n: ItemRow): MenuItem[] {
     { label: "Color…", onSelect: () => pickNoteColor(n) },
     { label: n.pinned ? "Unpin" : "Pin to top", onSelect: () => void updateItem(n.id, { pinned: !n.pinned }) },
     { label: "Copy", onSelect: () => void copyNote(n) },
-    { label: "Reset size", disabled: (n.w ?? 1) === 1 && !n.h, onSelect: () => void updateItem(n.id, { w: 1, h: null }) },
+    { label: "Size", onSelect: () => {}, sub: [
+      ...[1, 2, 3].map((c) => ({ label: `${(n.w ?? 1) === c ? "✓ " : "    "}${c} column${c > 1 ? "s" : ""} wide`, onSelect: () => void updateItem(n.id, { w: c }) })),
+      { label: `${(n.w ?? 1) >= 6 ? "✓ " : "    "}Full width`, onSelect: () => void updateItem(n.id, { w: 6 }) },
+      { label: "Taller", separatorBefore: true, onSelect: () => { const el = document.querySelector(`[data-note="${n.id}"]`) as HTMLElement | null; void updateItem(n.id, { h: Math.round(((el?.offsetHeight ?? 120) + 80) / ROW) * ROW }); } },
+      { label: "Fit to the text", disabled: !n.h, onSelect: () => void updateItem(n.id, { h: null }) },
+      { label: "Reset size", separatorBefore: true, disabled: (n.w ?? 1) === 1 && !n.h, onSelect: () => void updateItem(n.id, { w: 1, h: null }) }
+    ] },
     { label: "Turn into a page", separatorBefore: true, onSelect: () => void turnIntoPage(n) },
     boards.length
       ? { label: "Move to another board", onSelect: () => {}, sub: boards.map((b) => ({ label: b.title || "Untitled board", onSelect: () => void updateItem(n.id, { parentId: b.id, order: 0 }).then(() => showToast(`Moved to “${b.title || "Untitled board"}”`, { label: "Undo", run: () => void updateItem(n.id, { parentId: n.parentId, order: n.order }) })) })) }
@@ -175,16 +181,17 @@ function Note({ n, cols, colW, active, draggable, onActivate, onEditor }: {
     return () => ro.disconnect();
   }, []);
 
-  const startResize = (e: React.PointerEvent) => {
+  /** Drag to resize: "w" = right edge (width, in whole columns), "h" = bottom edge (height), "wh" = corner (both). */
+  const startResize = (e: React.PointerEvent, mode: "w" | "h" | "wh" = "wh") => {
     e.preventDefault(); e.stopPropagation();
     const el = card.current!, b = body.current!;
     const start = { x: e.clientX, y: e.clientY, w: el.offsetWidth, h: el.offsetHeight };
     const natural = b.scrollHeight + 28;
     let last: { w: number; h: number | null } = { w: n.w ?? 1, h: n.h ?? null };
     const move = (ev: PointerEvent) => {
-      const nw = Math.max(1, Math.min(cols, Math.round((start.w + ev.clientX - start.x + GAP) / (colW + GAP))));
+      const nw = mode === "h" ? (n.w ?? 1) : Math.max(1, Math.min(cols, Math.round((start.w + ev.clientX - start.x + GAP) / (colW + GAP))));
       const raw = start.h + ev.clientY - start.y;
-      const nh = raw <= natural + 6 ? null : Math.round(raw / ROW) * ROW;
+      const nh = mode === "w" ? (n.h ?? null) : raw <= natural + 6 ? null : Math.round(raw / ROW) * ROW;
       last = { w: nw, h: nh };
       setPreview(last);
     };
@@ -237,7 +244,9 @@ function Note({ n, cols, colW, active, draggable, onActivate, onEditor }: {
                 : <div className="page-body note-body note-static" onClick={onStaticClick} dangerouslySetInnerHTML={{ __html: html || "<p></p>" }} />}
             </div>
             {preview && <span className="note-size" aria-hidden="true">{w} column{w > 1 ? "s" : ""}{preview.h ? " · taller" : ""}</span>}
-            <span className="note-grip" role="separator" aria-label="Drag to resize" title="Drag to resize" onPointerDown={startResize}>
+            <span className="note-edge r" aria-hidden="true" title="Drag to make wider or narrower" onPointerDown={(e) => startResize(e, "w")} />
+            <span className="note-edge b" aria-hidden="true" title="Drag to make taller or shorter" onPointerDown={(e) => startResize(e, "h")} />
+            <span className="note-grip" role="separator" aria-label="Drag to resize" title="Drag to resize" onPointerDown={(e) => startResize(e, "wh")}>
               <svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true"><path d="M9 3 3 9M9 6 6 9" /></svg>
             </span>
           </div>
@@ -301,7 +310,7 @@ export function BoardView({ page }: { page: ItemRow }) {
 
   return (
     <>
-      {editor ? <Toolbar editor={editor} /> : <div className="toolbar board-hint" aria-hidden="true">Click a note to edit it · drag notes to rearrange · drag a corner to resize</div>}
+      {editor ? <Toolbar editor={editor} /> : <div className="toolbar board-hint" aria-hidden="true">Click a note to edit it · drag a note to move it · drag its corner or edges to resize (or ••• → Size)</div>}
       <div className="page-scroll board-scroll" onMouseDown={(e) => { if (!(e.target as HTMLElement).closest(".note, .menu")) setActive(null); }}>
         <CoverBanner page={page} />
         <div className="board">

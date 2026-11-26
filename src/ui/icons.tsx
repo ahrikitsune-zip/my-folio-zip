@@ -28,6 +28,7 @@ export const Icon = {
   forward: () => <I><path d="m9 18 6-6-6-6" /></I>,
   search: () => <I><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></I>,
   newPage: () => <I><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M12.5 11v6M9.5 14h6" /></I>,
+  archive: () => <I><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10h14V9M10 13h4" /></I>,
   home: () => <I><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" /></I>
 };
 

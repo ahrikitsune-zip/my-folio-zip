@@ -1,6 +1,6 @@
 // Data model. Everything the user creates is a record; records sync one file each.
 
-export type ItemKind = "notebook" | "section" | "page" | "note" | "tile";
+export type ItemKind = "notebook" | "section" | "page" | "note" | "tile" | "template";
 
 export interface Item {
   kind: ItemKind;
@@ -35,6 +35,10 @@ export interface Item {
   cover?: { kind: "color" | "pattern" | "image" | "none"; value: string } | null;
   pageBg?: string | null;
   textSize?: "s" | "m" | "l";
+  /** Put away in the Archive: hidden from lists, kept, and easy to bring back. */
+  archivedAt?: number | null;
+  /** Sections only: the template new pages start from. */
+  templateId?: string | null;
   /** Starred: shows in the Favorites view. */
   favorite?: boolean;
   /** Deleted for good from the Trash. Kept as a tiny empty marker so other devices delete it too. */

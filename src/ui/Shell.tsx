@@ -1,6 +1,6 @@
 // The main layout: sidebar · breadcrumb + section tabs + page · pages panel.
 import { useEffect, useState } from "react";
-import { getState, useApp, canGo, children, getItem, goHistory, openSection, path, updateItem, type ItemRow } from "../lib/store";
+import { getState, isShown, unarchiveItem, useApp, canGo, children, getItem, goHistory, openSection, path, updateItem, type ItemRow } from "../lib/store";
 import { sectionPalette, solid } from "../lib/themes";
 import { setPrefs, usePrefs, getPrefs, type PanelMode } from "../lib/prefs";
 import { Sidebar, deleteItem, newSection, notebookMenu } from "./Sidebar";
@@ -13,6 +13,7 @@ import { SearchDialog } from "./Search";
 import { ImageViewerHost } from "./ImageViewer";
 import { pageLook, pageMenu } from "./PageMenu";
 import { pageDecor } from "./Cover";
+import { archive, chooseSectionTemplate, duplicate, moveTo } from "./Organize";
 import { newPage } from "./Pages";
 import { Icon } from "./icons";
 import { ItemMark, pickIcon } from "./IconPicker";
@@ -37,6 +38,10 @@ function sectionMenu(sec: ItemRow, siblings: string[] = []): MenuItem[] {
     ...(i >= 0 && i < siblings.length - 1 ? [{ label: "Move right", onSelect: () => moveBy(siblings, sec.id, 1) }] : []),
     { label: "Rename or change color…", separatorBefore: i >= 0 && siblings.length > 1, onSelect: async () => { const r = await ask("Section", sec.title, "Save", solid(sec.color)); if (r) await updateItem(sec.id, { title: r.text, color: r.color }); } },
     { label: "Icon or image…", onSelect: () => pickIcon(sec) },
+    { label: "New pages start from…", onSelect: () => chooseSectionTemplate(sec.id) },
+    { label: "Move to…", separatorBefore: true, onSelect: () => moveTo(sec) },
+    { label: "Duplicate", onSelect: () => void duplicate(sec) },
+    { label: "Archive", onSelect: () => void archive(sec) },
     { label: "Delete", danger: true, separatorBefore: true, onSelect: () => void deleteItem(sec) }
   ];
 }
@@ -184,6 +189,9 @@ export function Shell() {
         {app.view ? <ViewScreen view={app.view} /> : (
           <>
             {app.nav.notebookId ? <Tabs notebookId={app.nav.notebookId} /> : <div className="tabs" />}
+            {page && !isShown(page.id, app) && (
+              <div className="archived-note">This page is in the Archive. <button onClick={() => { let cur = getItem(page.id); while (cur) { if (cur.archivedAt) void unarchiveItem(cur.id); cur = getItem(cur.parentId); } }}>Unarchive</button></div>
+            )}
             <div className={`page-wrap font-${look.font} size-${look.size}${decor.bg ? " has-bg" : ""}`} style={decor.bg ? ({ "--page-bg": decor.bg, "--page-fg": "#26303C", "--page-muted": "#5E6B7A" } as React.CSSProperties) : undefined}><PageView /></div>
           </>
         )}

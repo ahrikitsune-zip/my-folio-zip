@@ -5,6 +5,7 @@ import type { DocJSON, Item } from "../lib/model";
 import { openDialog, type MenuItem } from "./overlays";
 import { deleteItem } from "./Sidebar";
 import { openDecor } from "./Cover";
+import { archive, duplicate, moveTo, openHistory, saveTemplate } from "./Organize";
 
 export const FONTS: { id: NonNullable<Item["font"]>; name: string; note: string; family: string }[] = [
   { id: "inter", name: "Inter", note: "clean and neutral", family: "'Inter Variable', Inter, system-ui, sans-serif" },
@@ -110,6 +111,11 @@ export function pageMenu(page: ItemRow, focus: () => void): MenuItem[] {
     { label: "Cover and background…", onSelect: () => openDecor(page.id) },
     { label: "Page info…", onSelect: () => openPageInfo(page.id) },
     { label: page.favorite ? "Remove from favorites" : "Add to favorites", onSelect: () => void updateItem(page.id, { favorite: !page.favorite }) },
+    { label: "Page history…", onSelect: () => openHistory(page.id) },
+    ...(flowing ? [{ label: "Save as template…", onSelect: () => void saveTemplate(page) }] : []),
+    { label: "Move to…", separatorBefore: true, onSelect: () => moveTo(page) },
+    { label: "Duplicate", onSelect: () => void duplicate(page) },
+    { label: "Archive", onSelect: () => void archive(page) },
     { label: "Focus mode", hint: "Ctrl+Shift+F", separatorBefore: true, onSelect: focus },
     { label: "Open in a new window", onSelect: () => openInNewWindow(page.id) },
     { label: flowing ? "Print or save as PDF" : "Print", hint: "Ctrl+P", onSelect: () => window.print() },

@@ -1,6 +1,7 @@
 // Left panel: smart views, Pinned, Recent, and the notebook tree (notebooks inside notebooks).
-import { useApp, children, createItem, getItem, isAlive, items, openNotebook, openPage, openView, path, reconnect, sharedState, trashItem, restoreItem, updateItem, todos, trashed, unsyncedItems, docTitle, TRASH_DAYS, type ItemRow, type View } from "../lib/store";
+import { useApp, children, createItem, getItem, isShown, items, openNotebook, openPage, openView, path, reconnect, sharedState, trashItem, restoreItem, updateItem, todos, trashed, unsyncedItems, docTitle, TRASH_DAYS, type ItemRow, type View } from "../lib/store";
 import { VIEWS } from "./Views";
+import { archive, duplicate, moveTo } from "./Organize";
 import { BoardIcon } from "./Board";
 import { CanvasIcon } from "./Canvas";
 import { NOTEBOOK_COLORS } from "../lib/model";
@@ -54,6 +55,9 @@ export function notebookMenu(nb: ItemRow): MenuItem[] {
     { label: "Rename or change color…", separatorBefore: true, onSelect: async () => { const r = await ask("Notebook", nb.title, "Save", nb.color || NOTEBOOK_COLORS[0]); if (r) await updateItem(nb.id, { title: r.text, color: r.color }); } },
     { label: "Icon or image…", onSelect: () => pickIcon(nb) },
     { label: nb.pinned ? "Unpin" : "Pin", onSelect: () => void updateItem(nb.id, { pinned: !nb.pinned }) },
+    { label: "Move to…", separatorBefore: true, onSelect: () => moveTo(nb) },
+    { label: "Duplicate", onSelect: () => void duplicate(nb) },
+    { label: "Archive", onSelect: () => void archive(nb) },
     { label: "Delete", danger: true, separatorBefore: true, onSelect: () => void deleteItem(nb) }
   ];
 }
@@ -111,8 +115,8 @@ function SmartViews({ onNavigate }: { onNavigate: () => void }) {
 export function Sidebar({ mode, onNavigate, onSettings, onHelp }: { mode: PanelMode; onNavigate: () => void; onSettings: () => void; onHelp?: () => void }) {
   const app = useApp();
   const prefs = usePrefs();
-  const pinnedItems = items(app).filter((i) => i.pinned && isAlive(i.id, app) && i.kind !== "section" && i.kind !== "note" && i.kind !== "tile").sort((a, b) => a.title.localeCompare(b.title));
-  const recent = sharedState(app).recent.filter((r) => isAlive(r.pageId, app) && getItem(r.pageId, app)?.kind === "page").slice(0, 5);
+  const pinnedItems = items(app).filter((i) => i.pinned && isShown(i.id, app) && i.kind !== "section" && i.kind !== "note" && i.kind !== "tile").sort((a, b) => a.title.localeCompare(b.title));
+  const recent = sharedState(app).recent.filter((r) => isShown(r.pageId, app) && getItem(r.pageId, app)?.kind === "page").slice(0, 5);
   const activePath = new Set(path(app.nav.notebookId, app).map((p) => p.id));
   const go = (fn: () => void) => { fn(); onNavigate(); };
 

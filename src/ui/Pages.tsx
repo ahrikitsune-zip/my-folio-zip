@@ -10,6 +10,7 @@ import { PanelButtons, deleteItem, focusTitle } from "./Sidebar";
 import { ask, openMenu, openMenuAt, type MenuItem } from "./overlays";
 import { Sortable, SortableList, moveBy } from "./sortable";
 import { BoardIcon } from "./Board";
+import { archive, copyTo, duplicate, moveTo, openHistory, openTemplates, pageFromTemplate, saveTemplate, sectionTemplate } from "./Organize";
 import { CanvasIcon } from "./Canvas";
 
 type Sort = NonNullable<Item["pageSort"]>;
@@ -20,7 +21,10 @@ const SORTS: { id: Sort; label: string }[] = [
   { id: "title", label: "Title A–Z" }
 ];
 
-export async function newPage(sectionId: string, parentPageId?: string, layout: "flowing" | "board" | "canvas" = "flowing") {
+export async function newPage(sectionId: string, parentPageId?: string, layout: "flowing" | "board" | "canvas" = "flowing", blank = false) {
+  // A section can have a template its new pages start from.
+  const tpl = layout === "flowing" && !parentPageId && !blank ? sectionTemplate(sectionId) : null;
+  if (tpl) { await pageFromTemplate(sectionId, tpl); return; }
   const id = await createItem("page", parentPageId ?? sectionId, layout === "board" ? "Sticky board" : layout === "canvas" ? "Canvas" : "", { layout });
   openPage(id);
   if (layout !== "flowing") setTimeout(() => { const t = document.querySelector(".board-title") as HTMLInputElement | null; t?.focus(); t?.select(); }, 40);
@@ -29,9 +33,10 @@ export async function newPage(sectionId: string, parentPageId?: string, layout: 
 
 /** The page types you can add. The type is picked once, when the page is made. */
 const pageTypes = (sectionId: string, parentPageId: string | undefined, then: () => void): MenuItem[] => [
-  { label: "Flowing page", hint: "text", onSelect: () => { then(); void newPage(sectionId, parentPageId); } },
+  { label: "Flowing page", hint: "text", onSelect: () => { then(); void newPage(sectionId, parentPageId, "flowing", true); } },
   { label: "Sticky board", hint: "notes", onSelect: () => { then(); void newPage(sectionId, parentPageId, "board"); } },
-  { label: "Canvas page", hint: "tiles", onSelect: () => { then(); void newPage(sectionId, parentPageId, "canvas"); } }
+  { label: "Canvas page", hint: "tiles", onSelect: () => { then(); void newPage(sectionId, parentPageId, "canvas"); } },
+  ...(!parentPageId ? [{ label: "From a template…", separatorBefore: true, onSelect: () => { then(); openTemplates(sectionId); } }] : [])
 ];
 
 function pageMenu(p: ItemRow, sectionId: string, siblings: string[], manual: boolean, onNavigate: () => void): MenuItem[] {
@@ -49,6 +54,12 @@ function pageMenu(p: ItemRow, sectionId: string, siblings: string[], manual: boo
     { label: p.pinned ? "Unpin" : "Pin to top", onSelect: () => void updateItem(p.id, { pinned: !p.pinned }) },
     { label: p.favorite ? "Remove from favorites" : "Add to favorites", onSelect: () => void updateItem(p.id, { favorite: !p.favorite }) },
     ...moves.map((m, k) => (k === 0 ? { ...m, separatorBefore: true } : m)),
+    { label: "Move to…", separatorBefore: true, onSelect: () => moveTo(p) },
+    { label: "Copy to…", onSelect: () => copyTo(p) },
+    { label: "Duplicate", onSelect: () => void duplicate(p) },
+    { label: "Page history…", onSelect: () => openHistory(p.id) },
+    ...(!p.layout || p.layout === "flowing" ? [{ label: "Save as template…", onSelect: () => void saveTemplate(p) }] : []),
+    { label: "Archive", onSelect: () => void archive(p) },
     { label: "Delete", danger: true, separatorBefore: true, onSelect: () => void deleteItem(p) }
   ];
 }

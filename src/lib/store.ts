@@ -11,7 +11,7 @@ import {
 export type Phase = "loading" | "welcome" | "create" | "showRecovery" | "locked" | "remoteUnlock" | "ready";
 export type SyncStatus = "local" | "idle" | "syncing" | "offline" | "auth" | "error";
 /** Smart views: lists gathered from every notebook, shown instead of a page. */
-export type View = "all" | "todo" | "favorites" | "unsynced" | "trash";
+export type View = "all" | "todo" | "favorites" | "unsynced" | "archive" | "trash";
 
 interface State {
   phase: Phase;
@@ -291,8 +291,15 @@ export function isAlive(id: string, state = s): boolean {
   }
   return !!cur;
 }
+/** Alive and not archived (itself or anything above it): what lists show. */
+export function isShown(id: string, state = s): boolean {
+  if (!isAlive(id, state)) return false;
+  let cur = getItem(id, state);
+  for (let i = 0; cur && i < 50; i++) { if (cur.archivedAt) return false; cur = getItem(cur.parentId, state); }
+  return true;
+}
 export function children(parentId: string | null, kind: ItemKind, state = s) {
-  return items(state).filter((i) => i.parentId === parentId && i.kind === kind && !i.trashedAt).sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
+  return items(state).filter((i) => i.parentId === parentId && i.kind === kind && !i.trashedAt && !i.archivedAt).sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
 }
 export function sharedState(state = s): SharedState {
   const r = state.recs.get(STATE_ID);
@@ -310,7 +317,49 @@ export function pageDoc(pageId: string, state = s): DocJSON {
   const lines = (c?.text ?? "").split("\n");
   return { type: "doc", content: lines.map((l) => (l ? { type: "paragraph", content: [{ type: "text", text: l }] } : { type: "paragraph" })) };
 }
+/* ---------------- page history ---------------- */
+
+const pageDocFrom = (c: Content): DocJSON => {
+  if (c.doc) return c.doc;
+  return { type: "doc", content: (c.text ?? "").split("\n").map((l) => (l ? { type: "paragraph", content: [{ type: "text", text: l }] } : { type: "paragraph" })) };
+};
+
+const SNAP_EVERY = 10 * 60 * 1000, SNAP_SLOTS = 30;
+/** Earlier versions of a page (or note or tile): saved snapshots and versions that lost a sync conflict, newest first. */
+export function history(pageId: string, state = s) {
+  const cid = contentId(pageId);
+  const out: { id: string; at: number; saved: number; device: string; doc: DocJSON; conflict: boolean }[] = [];
+  for (const r of state.recs.values()) {
+    if (r.data.type !== "history" || r.data.of !== cid || r.data.data.type !== "content") continue;
+    const c = r.data.data.content;
+    out.push({ id: r.id, at: r.data.at, saved: r.updatedAt, device: r.data.device, doc: c.doc ?? pageDocFrom(c), conflict: !r.id.startsWith("h_") });
+  }
+  return out.sort((a, b) => b.at - a.at);
+}
+/** Before the first change after a quiet spell, keep what the page looked like (rolling: the last 30 versions). */
+async function snapshot(pageId: string, force = false) {
+  const cid = contentId(pageId);
+  const cur = s.recs.get(cid);
+  if (!cur || cur.data.type !== "content") return;
+  const mine = history(pageId).filter((h) => !h.conflict);
+  const latest = [...mine].sort((a, b) => b.saved - a.saved)[0];
+  if (latest && latest.at === cur.updatedAt) return;                  // this version is already kept
+  if (!force && latest && Date.now() - latest.saved < SNAP_EVERY) return; // kept one recently
+  // Reuse the oldest slot once all 30 are used.
+  const used = new Set(mine.map((h) => h.id));
+  let slot = `h_${pageId}_${mine.length % SNAP_SLOTS}`;
+  if (mine.length >= SNAP_SLOTS) slot = [...mine].sort((a, b) => a.saved - b.saved)[0].id;
+  else for (let k = 0; k < SNAP_SLOTS; k++) { if (!used.has(`h_${pageId}_${k}`)) { slot = `h_${pageId}_${k}`; break; } }
+  await write(slot, { type: "history", of: cid, at: cur.updatedAt, device: cur.device, data: cur.data }, true);
+}
+/** Put an earlier version back; the current one is kept as a version first, so nothing is lost. */
+export async function restoreVersion(pageId: string, doc: DocJSON) {
+  await snapshot(pageId, true);
+  await write(contentId(pageId), { type: "content", content: { doc } });
+}
+
 export async function setPageDoc(pageId: string, doc: DocJSON) {
+  await snapshot(pageId);
   await write(contentId(pageId), { type: "content", content: { doc } });
 }
 /** The section a page lives in (sub-pages live under a page). */
@@ -372,6 +421,62 @@ export function sortedPages(parentId: string, sort: Item["pageSort"] = "manual",
 export const trashItem = (id: string) => updateItem(id, { trashedAt: Date.now() });
 export const restoreItem = (id: string) => updateItem(id, { trashedAt: null });
 
+/** "This device" or "Another device" (device ids are random, so that's all we can say). */
+export const deviceName = (id: string) => (id === DEVICE ? "This device" : "Another device");
+
+/* ---------------- archive, move, copy ---------------- */
+
+export const archiveItem = (id: string) => updateItem(id, { archivedAt: Date.now() });
+export const unarchiveItem = (id: string) => updateItem(id, { archivedAt: null });
+/** Things in the Archive (archived themselves, and not in the Trash), newest first. */
+export function archived(state = s): ItemRow[] {
+  return items(state).filter((i) => i.archivedAt && !i.trashedAt && !i.purged && isAlive(i.id, state)).sort((a, b) => (b.archivedAt ?? 0) - (a.archivedAt ?? 0));
+}
+
+/** Can `id` move into `parentId`? (not into itself or anything inside it) */
+export function canMoveInto(id: string, parentId: string | null, state = s) {
+  for (let cur = getItem(parentId, state); cur; cur = getItem(cur.parentId, state)) if (cur.id === id) return false;
+  return true;
+}
+/** Move a page, section or notebook somewhere else; it goes at the end there. */
+export async function moveItem(id: string, parentId: string | null) {
+  const it = getItem(id);
+  if (!it || !canMoveInto(id, parentId)) return;
+  const order = nextOrder(parentId, it.kind);
+  await updateItem(id, { parentId, order });
+  fixNav();
+}
+
+/** Copy an item and everything in it (sub-pages, sections, notes, tiles and their text). Returns the copy's id. */
+export async function copyItem(id: string, parentId: string | null, rename = true): Promise<string | null> {
+  const it = getItem(id);
+  if (!it) return null;
+  const { id: _skip, ...data } = it;
+  void _skip;
+  const newIdv = newId();
+  const order = rename ? it.order + 0.5 : nextOrder(parentId, it.kind);
+  await write(newIdv, { type: "item", item: { ...data, parentId, order, title: rename && it.title ? `Copy of ${it.title}` : it.title, createdAt: Date.now(), pinned: false, favorite: false, archivedAt: null } });
+  const c = s.recs.get(contentId(id));
+  if (c && c.data.type === "content") await write(contentId(newIdv), { type: "content", content: c.data.content });
+  for (const ch of items().filter((x) => x.parentId === id && !x.trashedAt && !x.purged)) await copyItem(ch.id, newIdv, false);
+  return newIdv;
+}
+export const duplicateItem = (id: string) => copyItem(id, getItem(id)?.parentId ?? null, true);
+
+/* ---------------- templates ---------------- */
+
+/** Your templates (saved from pages). The starter set lives in the app, not here. */
+export function templates(state = s): ItemRow[] {
+  return items(state).filter((i) => i.kind === "template" && !i.trashedAt && !i.purged).sort((a, b) => a.title.localeCompare(b.title));
+}
+export async function saveAsTemplate(pageId: string, title: string) {
+  const p = getItem(pageId);
+  if (!p) return null;
+  const id = await createItem("template", null, title, { layout: p.layout ?? "flowing", emoji: p.emoji, font: p.font });
+  await write(contentId(id), { type: "content", content: { doc: pageDoc(pageId) } });
+  return id;
+}
+
 /** Things in the Trash: deleted themselves (not just inside something deleted), newest first. */
 export function trashed(state = s): ItemRow[] {
   return items(state)
@@ -404,7 +509,7 @@ export interface Todo { pageId: string; index: number; text: string; checked: bo
 export function todos(state = s): Todo[] {
   const out: Todo[] = [];
   for (const p of items(state)) {
-    if ((p.kind !== "page" && p.kind !== "note" && p.kind !== "tile") || !isAlive(p.id, state)) continue;
+    if ((p.kind !== "page" && p.kind !== "note" && p.kind !== "tile") || !isShown(p.id, state)) continue;
     const doc = pageDoc(p.id, state);
     let index = 0;
     const walk = (n: DocJSON) => {
@@ -480,7 +585,7 @@ export function search(query: string, state = s): Hit[] {
   if (!words.length) return [];
   const out: Hit[] = [];
   for (const it of items(state)) {
-    if (it.purged || !isAlive(it.id, state)) continue;
+    if (it.purged || it.kind === "template" || !isShown(it.id, state)) continue;
     const isText = it.kind === "page" || it.kind === "note" || it.kind === "tile";
     const body = isText ? pageText2(it.id, state) : "";
     const title = it.kind === "note" ? "" : it.title;

@@ -1,7 +1,7 @@
 // Smart views: lists gathered from every notebook — All pages, To-do, Favorites, Not synced, Trash.
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  TRASH_DAYS, docTitle, editedAt, emptyTrash, getItem, isAlive, items, openPage, openView, path, purgeItem, restoreItem,
+  TRASH_DAYS, archived, docTitle, editedAt, isShown, openNotebook, openSection, unarchiveItem, emptyTrash, getItem, isAlive, items, openPage, openView, path, purgeItem, restoreItem,
   setTodoChecked, syncNow, todos, trashed, unsyncedItems, updateItem, useApp, type ItemRow, type Todo, type View
 } from "../lib/store";
 import { Icon } from "./icons";
@@ -16,6 +16,7 @@ export const VIEWS: { id: View; label: string; icon: () => ReactNode }[] = [
   { id: "todo", label: "To-do", icon: () => Icon.todo() },
   { id: "favorites", label: "Favorites", icon: () => Icon.star(false) },
   { id: "unsynced", label: "Not synced", icon: () => Icon.cloudOff() },
+  { id: "archive", label: "Archive", icon: () => Icon.archive() },
   { id: "trash", label: "Trash", icon: () => Icon.trash() }
 ];
 
@@ -58,7 +59,7 @@ function AllPages() {
   const [sort, setSort] = useState<"edited" | "created" | "title">("edited");
   const [q, setQ] = useState("");
   const pages = useMemo(() => {
-    const list = items(app).filter((p) => p.kind === "page" && isAlive(p.id, app));
+    const list = items(app).filter((p) => p.kind === "page" && isShown(p.id, app));
     const f = q.trim().toLowerCase();
     const shown = f ? list.filter((p) => title(p).toLowerCase().includes(f)) : list;
     if (sort === "title") return shown.sort((a, b) => title(a).localeCompare(title(b), undefined, { numeric: true, sensitivity: "base" }));
@@ -85,6 +86,8 @@ function Todo() {
   const [byDate, setByDate] = useState(false);
   // Ticked here, kept on screen until you leave, so a mis-tap is easy to undo.
   const [justDone, setJustDone] = useState<Set<string>>(new Set());
+  // Show a tick straight away, while the page saves.
+  const [ticked, setTicked] = useState<Map<string, boolean>>(new Map());
   const all = useMemo(() => todos(app), [app]);
   const key = (t: Todo) => `${t.pageId}:${t.index}`;
   const shown = all.filter((t) => t.text.trim() && (showDone || !t.checked || justDone.has(key(t))));
@@ -99,10 +102,11 @@ function Todo() {
     return { p, board, text: board ? `${board.title || "Untitled"} · ${title(p)}` : title(p) };
   };
   const item = (t: Todo, showPage: boolean) => (
-    <li key={key(t)} className={t.checked ? "done" : ""}>
+    <li key={key(t)} className={(ticked.get(key(t)) ?? t.checked) ? "done" : ""}>
       <label>
-        <input type="checkbox" checked={t.checked} onChange={(e) => {
+        <input type="checkbox" checked={ticked.get(key(t)) ?? t.checked} onChange={(e) => {
           const on = e.target.checked;
+          setTicked((m) => new Map(m).set(key(t), on));
           setJustDone((s) => new Set(s).add(key(t)));
           void setTodoChecked(t.pageId, t.index, on);
         }} />
@@ -147,7 +151,7 @@ function Todo() {
 
 function Favorites() {
   const app = useApp();
-  const favs = items(app).filter((p) => p.favorite && isAlive(p.id, app) && p.kind === "page")
+  const favs = items(app).filter((p) => p.favorite && isShown(p.id, app) && p.kind === "page")
     .sort((a, b) => editedAt(b.id, app) - editedAt(a.id, app));
   return favs.length === 0
     ? <Empty>No favorites yet. Open a page and click the ☆ star at the top to add it here.</Empty>
@@ -180,6 +184,36 @@ function Unsynced() {
         <ul className="view-list">{list.map((it) => it.kind === "page" && isAlive(it.id, app)
           ? <PageRow key={it.id} it={it} meta={ago(editedAt(it.id, app))} />
           : <li key={it.id} className="view-row"><span className="view-open static"><span className="view-main"><span className="view-title">{title(it)}</span><span className="view-where">{KIND[it.kind]}{it.trashedAt ? " · in Trash" : ""}</span></span></span></li>)}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function Archive() {
+  const app = useApp();
+  const list = archived(app);
+  const open = (it: ItemRow) => {
+    if (it.kind === "page") openPage(it.id);
+    else if (it.kind === "section") openSection(it.id);
+    else openNotebook(it.id);
+  };
+  return (
+    <>
+      <div className="view-tools"><span className="view-count">Archived things are kept but stay out of your lists, search and To-do. Bring them back any time.</span></div>
+      {list.length === 0 ? <Empty>Nothing archived. Use Archive in a page, section or notebook menu to put away what you're done with.</Empty> : (
+        <ul className="view-list">
+          {list.map((it) => (
+            <li key={it.id} className="view-row">
+              <span className="view-open static">
+                <ItemMark item={it} fallback={<span className="pg-ic">{it.kind === "page" ? Icon.page() : it.kind === "notebook" ? Icon.book() : Icon.tab()}</span>} />
+                <span className="view-main"><span className="view-title">{title(it)}</span><span className="view-where">{KIND[it.kind]}{where(it) ? ` · from ${where(it)}` : ""}</span></span>
+                <span className="view-meta">archived {ago(it.archivedAt!)}</span>
+              </span>
+              {it.kind === "page" && <button className="btn sm" onClick={() => open(it)}>Look</button>}
+              <button className="btn sm" onClick={() => { void unarchiveItem(it.id); showToast(`“${title(it)}” is back`, { label: "Open", run: () => open(it) }); }}>Unarchive</button>
+            </li>
+          ))}
         </ul>
       )}
     </>
@@ -242,6 +276,7 @@ export function ViewScreen({ view }: { view: View }) {
         {view === "todo" && <Todo />}
         {view === "favorites" && <Favorites />}
         {view === "unsynced" && <Unsynced />}
+        {view === "archive" && <Archive />}
         {view === "trash" && <Trash />}
       </div>
     </div>

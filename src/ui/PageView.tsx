@@ -60,6 +60,7 @@ export function PageView() {
       if (!id) return;
       clearTimeout(timers.current.body);
       timers.current.body = window.setTimeout(() => {
+        timers.current.body = undefined; // saved: changes from elsewhere (other devices, Restore) may show again
         const doc = e.getJSON() as DocJSON;
         lastSaved.current = doc;
         void setPageDoc(id, doc);
