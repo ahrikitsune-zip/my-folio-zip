@@ -8,6 +8,7 @@ import { imageInfo, imageUrl, useApp } from "../../lib/store";
 import { storeImages, transform } from "../../lib/images";
 import { confirmBox, openDialog, showToast } from "../overlays";
 import { openViewer } from "../ImageViewer";
+import { openMarkup } from "../Markup";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -22,7 +23,7 @@ const ICONS = {
   left: "M4 6h16M4 10h8M4 14h8M4 18h16", center: "M4 6h16M8 10h8M8 14h8M4 18h16", right: "M4 6h16M12 10h8M12 14h8M4 18h16", full: "M3 5h18v14H3z",
   rotate: "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7", crop: "M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14", caption: "M4 6h16M4 12h10M4 18h7",
   expand: "M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7", save: "M12 3v12m0 0-4-4m4 4 4-4M5 21h14", trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
-  add: "M12 5v14M5 12h14"
+  add: "M12 5v14M5 12h14", markup: "M3 21l3.5-1 11-11-2.5-2.5-11 11zM14 6l2.5 2.5"
 };
 
 /** Save a picture to the device (from the full-screen viewer or the image bar). */
@@ -130,6 +131,7 @@ function ImageView({ node, updateAttributes, selected, deleteNode, editor, getPo
             <span className="img-sep" />
             {btn("Rotate", ICONS.rotate, async () => { const i = imageInfo(src); if (url && i) updateAttributes({ src: await transform(url, i.mime, { rotate: 90 }) }); })}
             {btn("Crop", ICONS.crop, () => cropImage(src, (id) => updateAttributes({ src: id })))}
+            {btn("Mark up (draw, arrows, text, blur)", ICONS.markup, async () => { const id = await openMarkup(src); if (id) updateAttributes({ src: id }); })}
             {btn("Caption", ICONS.caption, () => setShowCaption((v) => !v), showCaption || !!caption)}
             <span className="img-sep" />
             {btn("Full screen", ICONS.expand, viewAll)}
@@ -166,6 +168,10 @@ function GalleryView({ node, updateAttributes, selected, deleteNode, editor, get
               {url ? <img src={url} alt="" draggable={false}
                 onMouseDown={(e) => { if (!editor.isEditable || selected || e.button !== 0) return; const pos = getPos(); if (typeof pos === "number") { e.preventDefault(); editor.chain().focus().setNodeSelection(pos).run(); } }}
                 onClick={() => { if (selected || !editor.isEditable) openViewer(images, i); }} /> : <div className="fimg-wait">Syncing…</div>}
+              {selected && editor.isEditable && url && (
+                <button type="button" className="g-markup" aria-label="Mark up this picture" title="Mark up"
+                  onMouseDown={(e) => e.preventDefault()} onClick={async () => { const nid = await openMarkup(id); if (nid) updateAttributes({ images: images.map((x, j) => (j === i ? nid : x)) }); }}>✎</button>
+              )}
               {selected && editor.isEditable && (
                 <button type="button" className="g-remove" aria-label="Remove this picture from the gallery" title="Remove from gallery"
                   onMouseDown={(e) => e.preventDefault()} onClick={() => images.length > 1 ? updateAttributes({ images: images.filter((_, j) => j !== i) }) : deleteNode()}>×</button>

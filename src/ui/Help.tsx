@@ -79,6 +79,7 @@ const TOPICS: Topic[] = [
       { t: "Paste a picture, drop it onto the page, or use the picture button on the toolbar (also in right-click → Insert). Works in pages, sticky notes and canvas tiles." },
       { t: "Drop or pick several at once and they become a gallery." },
       { t: "Click a picture for its bar: align left, center, right or full width, rotate, crop, caption, full screen, save, delete. Drag the dot at its corner to resize." },
+      { t: "Mark up (on the picture's bar, or ✎ on a gallery picture): draw with the pen (it follows S Pen pressure), highlight, add arrows, boxes, circles and text, or blur names, numbers and faces. Save makes a new picture; the original stays in page history." },
       { t: "Double-click a picture (or click one in a gallery) to see it full screen. Arrow keys or swipe go to the next one; click or scroll to zoom." },
       { t: "Pictures are stored encrypted with your notes and sync to your other devices. Big photos are shrunk to save Drive space; screenshots stay sharp." }
     ]

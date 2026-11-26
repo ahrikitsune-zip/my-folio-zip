@@ -11,6 +11,7 @@ import { Help } from "./Help";
 import { VIEWS, ViewScreen } from "./Views";
 import { SearchDialog } from "./Search";
 import { ImageViewerHost } from "./ImageViewer";
+import { MarkupHost } from "./Markup";
 import { pageLook, pageMenu } from "./PageMenu";
 import { pageDecor } from "./Cover";
 import { archive, chooseSectionTemplate, duplicate, moveTo } from "./Organize";
@@ -228,6 +229,7 @@ export function Shell() {
       {focus && <button className="focus-exit" onClick={() => setFocus(false)}>Exit focus <kbd>Esc</kbd></button>}
       {searching && <SearchDialog onClose={() => setSearching(false)} />}
       <ImageViewerHost />
+      <MarkupHost />
     </div>
   );
 }
