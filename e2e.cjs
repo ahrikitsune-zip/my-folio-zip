@@ -125,7 +125,7 @@ const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
   log("asks before deleting:", await p.getByRole("dialog", { name: /Delete “Stakeholder intro”/ }).isVisible());
   await p.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
   log("deleted gone:", (await p.locator(".page-row", { hasText: "Stakeholder intro" }).count()) === 0);
-  await p.getByRole("button", { name: "Undo" }).click();
+  await p.getByRole("button", { name: "Undo", exact: true }).click();
   log("undo restored:", (await p.locator(".page-row", { hasText: "Stakeholder intro" }).count()) === 1);
 
   // reload: remembered key → opens straight on last page

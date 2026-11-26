@@ -49,7 +49,8 @@ const setup = async (p) => {
   const ph = await (await b.newContext({ ...devices["Pixel 7"], colorScheme: "dark" })).newPage();
   ph.on("pageerror", (e) => errs.push(e.message));
   await setup(ph);
-  await ph.getByRole("button", { name: "Help and tips" }).click();
+  await ph.getByRole("button", { name: "Open notebooks" }).click();
+  await ph.getByRole("button", { name: "Help & tips" }).click();
   await ph.getByRole("dialog", { name: "Help and tips" }).getByRole("button", { name: "Keyboard shortcuts" }).click();
   await ph.screenshot({ path: OUT + "/help-phone.png" });
   log("phone dialog fits:", await ph.locator(".modal.help").evaluate((el) => el.getBoundingClientRect().right <= innerWidth));

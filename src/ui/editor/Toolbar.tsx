@@ -6,6 +6,9 @@ import { confirmBox, openDialog, openMenuAt, type MenuItem } from "../overlays";
 import { ColorPicker } from "../ColorPicker";
 import { openTableStyle } from "./TableBar";
 import { pickImages } from "./image";
+import { insertMenu, linkToPage } from "./insert";
+import { editLink } from "./contextMenu";
+import { usePrefs } from "../../lib/prefs";
 
 const S = ({ children }: { children: ReactNode }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -19,6 +22,8 @@ interface Tool {
   active?: (e: Editor) => boolean;
   can?: (e: Editor) => boolean;
   sepBefore?: boolean;
+  /** Buttons of one group sit together; a divider appears where the group changes. */
+  group?: number;
 }
 
 // The last colors you applied: shown on the A and highlighter buttons, and offered first in the picker.
@@ -81,7 +86,7 @@ function tableMenu(editor: Editor): MenuItem[] {
   ];
 }
 
-const TOOLS: Tool[] = [
+const BASE: Tool[] = [
   { id: "block", label: "Text style (heading or normal text)", icon: <span className="tb-txt">H</span>, run: (e, a) => openMenuAt(a, blockMenu(e)), active: (e) => e.isActive("heading") },
   { id: "bold", label: "Bold (Ctrl+B)", icon: <span className="tb-txt b">B</span>, run: (e) => e.chain().focus().toggleBold().run(), active: (e) => e.isActive("bold"), sepBefore: true },
   { id: "italic", label: "Italic (Ctrl+I)", icon: <span className="tb-txt i">I</span>, run: (e) => e.chain().focus().toggleItalic().run(), active: (e) => e.isActive("italic") },
@@ -103,17 +108,63 @@ const TOOLS: Tool[] = [
   { id: "codeblock", label: "Code block", icon: <S><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m9 10-2 2 2 2M15 10l2 2-2 2" /></S>, run: (e) => e.chain().focus().toggleCodeBlock().run(), active: (e) => e.isActive("codeBlock") }
 ];
 
+const P = ({ d }: { d: string }) => <S><path d={d} /></S>;
+const alignMenu = (e: Editor): MenuItem[] => (["left", "center", "right", "justify"] as const).map((a) => ({
+  label: (e.isActive({ textAlign: a }) || (a === "left" && !["center", "right", "justify"].some((x) => e.isActive({ textAlign: x }))) ? "✓ " : "    ") + { left: "Align left", center: "Center", right: "Align right", justify: "Justify" }[a],
+  hint: { left: "Ctrl+Shift+L", center: "Ctrl+Shift+E", right: "Ctrl+Shift+R", justify: "Ctrl+Shift+J" }[a],
+  onSelect: () => e.chain().focus().setTextAlign(a).run()
+}));
+
+const EXTRA: Tool[] = [
+  { id: "insert", label: "Insert", icon: <span className="tb-txt plus">+</span>, run: (e, a) => openMenuAt(a, insertMenu(e)) },
+  { id: "undo", label: "Undo (Ctrl+Z)", icon: <P d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />, run: (e) => e.chain().focus().undo().run(), can: (e) => e.can().undo() },
+  { id: "redo", label: "Redo (Ctrl+Y)", icon: <P d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />, run: (e) => e.chain().focus().redo().run(), can: (e) => e.can().redo() },
+  { id: "align", label: "Alignment", icon: <P d="M4 6h16M7 12h10M4 18h16" />, run: (e, a) => openMenuAt(a, alignMenu(e)), active: (e) => ["center", "right", "justify"].some((x) => e.isActive({ textAlign: x })) },
+  { id: "link", label: "Link (Ctrl+K in text)", icon: <P d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />,
+    run: (e, a) => openMenuAt(a, [{ label: e.isActive("link") ? "Edit link…" : "Web link…", onSelect: () => void editLink(e) }, { label: "Link to a page…", onSelect: () => linkToPage(e) }, ...(e.isActive("link") ? [{ label: "Remove link", onSelect: () => e.chain().focus().extendMarkRange("link").unsetLink().run() }] : [])]),
+    active: (e) => e.isActive("link") },
+  { id: "divider", label: "Divider line", icon: <P d="M3 12h18M8 7h8M8 17h8" />, run: (e) => e.chain().focus().setHorizontalRule().run() },
+  { id: "sub", label: "Subscript (Ctrl+,)", icon: <span className="tb-txt sc">x<sub>2</sub></span>, run: (e) => e.chain().focus().toggleSubscript().run(), active: (e) => e.isActive("subscript") },
+  { id: "sup", label: "Superscript (Ctrl+.)", icon: <span className="tb-txt sc">x<sup>2</sup></span>, run: (e) => e.chain().focus().toggleSuperscript().run(), active: (e) => e.isActive("superscript") },
+  { id: "clear", label: "Clear formatting", icon: <P d="M6 4h12M12 4l-3 16M4 20l16-16" />, run: (e) => e.chain().focus().unsetAllMarks().unsetTextAlign().run() }
+];
+
+/** Which group each button belongs to (dividers go between groups). */
+const GROUP: Record<string, number> = {
+  insert: 0, undo: 0, redo: 0, block: 1,
+  bold: 2, italic: 2, underline: 2, strike: 2, color: 2, highlight: 2, sub: 2, sup: 2, clear: 2, code: 2, link: 2,
+  task: 3, bullet: 3, ordered: 3, toggle: 3, outdent: 3, indent: 3, align: 3,
+  table: 4, image: 4, quote: 4, divider: 4, codeblock: 4
+};
+export const ALL_TOOLS: Tool[] = [...BASE, ...EXTRA].map((t) => ({ ...t, group: GROUP[t.id] ?? 5 }));
+/** The standard order (what "Reset" goes back to). */
+export const DEFAULT_ORDER = ["insert", "undo", "redo", "block", "bold", "italic", "underline", "strike", "color", "highlight", "task", "bullet", "ordered", "toggle", "outdent", "indent", "align", "table", "image", "link", "quote", "divider", "code", "codeblock", "sub", "sup", "clear"];
+export const toolLabel = (id: string) => ALL_TOOLS.find((t) => t.id === id)?.label.replace(/ \(.*\)$/, "") ?? id;
+export const toolIcon = (id: string) => ALL_TOOLS.find((t) => t.id === id)?.icon;
+
+/** Your toolbar: your order (new buttons join at the end), minus the ones you hid. */
+function useTools(): Tool[] {
+  const prefs = usePrefs();
+  const order = prefs.toolbar?.order?.length ? prefs.toolbar.order : DEFAULT_ORDER;
+  const hidden = new Set(prefs.toolbar?.hidden ?? []);
+  const ids = [...order.filter((id) => GROUP[id] !== undefined || ALL_TOOLS.some((t) => t.id === id)), ...DEFAULT_ORDER.filter((id) => !order.includes(id))];
+  return ids.filter((id) => !hidden.has(id)).map((id) => ALL_TOOLS.find((t) => t.id === id)!).filter(Boolean);
+}
+
+
 const BTN = 34, SEP = 13, MORE = 38;
 
 /** The formatting bar. `floating` draws it as a card (above a canvas tile); `trailing` adds buttons at the end (e.g. Tile). */
 export function Toolbar({ editor, floating, trailing, reserve = 0 }: { editor: Editor; floating?: boolean; trailing?: ReactNode; reserve?: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const TOOLS = useTools();
   const [fit, setFit] = useState(TOOLS.length);
+  const sep = (i: number) => i > 0 && TOOLS[i].group !== TOOLS[i - 1].group;
   // Re-render on selection changes so active states stay right.
   const st = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
-      tools: Object.fromEntries(TOOLS.map((t) => [t.id, { on: !!t.active?.(e), ok: t.can ? t.can(e) : true }])) as Record<string, { on: boolean; ok: boolean }>,
+      tools: Object.fromEntries(ALL_TOOLS.map((t) => [t.id, { on: !!t.active?.(e), ok: t.can ? t.can(e) : true }])) as Record<string, { on: boolean; ok: boolean }>,
       // The color bar under A / the highlighter: the selected text's color, else the one you used last.
       swatch: { color: currentOf(e, "color") || last.color, highlight: currentOf(e, "highlight") || last.highlight }
     })
@@ -126,8 +177,8 @@ export function Toolbar({ editor, floating, trailing, reserve = 0 }: { editor: E
     const measure = () => {
       const w = el.clientWidth - 16 - reserve;
       let used = 0, n = 0;
-      for (const t of TOOLS) {
-        const add = BTN + (t.sepBefore && n > 0 ? SEP : 0);
+      for (let i = 0; i < TOOLS.length; i++) {
+        const add = BTN + (sep(i) ? SEP : 0);
         const reserve = n < TOOLS.length - 1 ? MORE : 0;
         if (used + add + reserve > w) break;
         used += add; n++;
@@ -138,7 +189,7 @@ export function Toolbar({ editor, floating, trailing, reserve = 0 }: { editor: E
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [TOOLS.map((t) => t.id).join(), reserve]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const swatchStyle = (id: string) => {
     const c = id === "color" ? st.swatch.color : id === "highlight" ? st.swatch.highlight : undefined;
@@ -149,7 +200,7 @@ export function Toolbar({ editor, floating, trailing, reserve = 0 }: { editor: E
     <div className={`toolbar${floating ? " floating" : ""}`} role="toolbar" aria-label="Formatting" ref={ref} onMouseDown={(e) => { if ((e.target as HTMLElement).closest("button")) e.preventDefault(); }}>
       {shown.map((t, i) => (
         <span key={t.id} className="tb-item">
-          {t.sepBefore && i > 0 && <span className="tb-sep" aria-hidden="true" />}
+          {sep(i) && <span className="tb-sep" aria-hidden="true" />}
           <button type="button" className={`tb-btn${state[t.id]?.on ? " on" : ""}`} aria-label={t.label} title={t.label} aria-pressed={t.active ? !!state[t.id]?.on : undefined}
             style={swatchStyle(t.id)} disabled={!state[t.id]?.ok} onClick={(e) => t.run(editor, e.currentTarget)}>
             {t.icon}

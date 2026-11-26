@@ -62,7 +62,7 @@ const must = (ok, msg) => { if (!ok) throw new Error(msg); };
   await body.locator("h1").click({ button: "right" });
   await p.getByRole("menuitem", { name: "Delete block" }).click();
   log("blocks after delete:", await body.locator(":scope > *").count(), "of", n);
-  await p.getByRole("button", { name: "Undo" }).click();
+  await p.getByRole("button", { name: "Undo", exact: true }).click();
   log("after undo:", await body.locator(":scope > *").count());
   must(await body.locator(":scope > *").count() === n, "undo failed");
 

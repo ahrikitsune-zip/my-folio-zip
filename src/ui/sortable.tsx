@@ -10,7 +10,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { reorder } from "../lib/store";
 
 /** A list whose items can be dragged into a new order. `ids` is the current order; dropping saves the new one. */
-export function SortableList({ ids, axis, disabled, children }: { ids: string[]; axis: "x" | "y" | "grid"; disabled?: boolean; children: ReactNode }) {
+export function SortableList({ ids, axis, disabled, children, onReorder }: { ids: string[]; axis: "x" | "y" | "grid"; disabled?: boolean; children: ReactNode; onReorder?: (ids: string[]) => void }) {
   const sensors = useSensors(
     // A small move before dragging starts, so clicks and taps still work.
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -22,7 +22,8 @@ export function SortableList({ ids, axis, disabled, children }: { ids: string[];
     if (!e.over || e.active.id === e.over.id) return;
     const from = ids.indexOf(String(e.active.id)), to = ids.indexOf(String(e.over.id));
     if (from < 0 || to < 0) return;
-    void reorder(arrayMove(ids, from, to));
+    const next = arrayMove(ids, from, to);
+    if (onReorder) onReorder(next); else void reorder(next);
   };
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>

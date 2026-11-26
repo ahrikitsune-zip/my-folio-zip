@@ -11,6 +11,7 @@ import { Help } from "./Help";
 import { VIEWS, ViewScreen } from "./Views";
 import { SearchDialog } from "./Search";
 import { ImageViewerHost } from "./ImageViewer";
+import { pageLook, pageMenu } from "./PageMenu";
 import { newPage } from "./Pages";
 import { Icon } from "./icons";
 import { ItemMark, pickIcon } from "./IconPicker";
@@ -96,6 +97,13 @@ export function Shell() {
   const [settings, setSettings] = useState(false);
   const [help, setHelp] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [focus, setFocus] = useState(false);
+  useEffect(() => {
+    if (!focus) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector(".scrim, .menu, .viewer")) setFocus(false); };
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [focus]);
   useEffect(() => {
     const open = () => setSearching(true);
     addEventListener("folio:search", open);
@@ -112,6 +120,7 @@ export function Shell() {
         e.preventDefault(); goHistory(e.key === "ArrowLeft" ? -1 : 1); return;
       }
       if (!(e.ctrlKey || e.metaKey)) return;
+      if (e.shiftKey && e.key.toLowerCase() === "f") { e.preventDefault(); setFocus((f) => !f); return; }
       if (e.key === "/") { e.preventDefault(); setHelp((h) => !h); return; }
       if (e.key.toLowerCase() === "k" && !e.altKey) { e.preventDefault(); setSearching((v) => !v); return; }
       if (e.altKey && (e.key.toLowerCase() === "n" || e.code === "KeyN")) { e.preventDefault(); addNewPage(); return; }
@@ -130,11 +139,12 @@ export function Shell() {
   const nbPath = path(app.nav.notebookId, app);
   const nb = getItem(app.nav.notebookId, app);
   const page = getItem(app.nav.pageId, app);
+  const look = pageLook(page);
   const left = narrow ? "hidden" : prefs.left;
   const right = narrow ? "hidden" : prefs.right;
 
   return (
-    <div className="shell" data-left={left} data-right={right}>
+    <div className={`shell${focus ? " focus" : ""}`} data-left={focus ? "hidden" : left} data-right={focus ? "hidden" : right}>
       {!narrow && (left === "pinned" ? <Sidebar mode="pinned" onNavigate={() => {}} onSettings={() => setSettings(true)} /> : <Strip side="left" mode={left} onPeek={() => setPeek("left")} />)}
 
       <main className="main">
@@ -158,17 +168,21 @@ export function Shell() {
             : <button className="search-btn" aria-label="Search everything" onClick={() => setSearching(true)}>{Icon.search()}<span>Search</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd></button>}
           {!narrow && app.nav.sectionId && <button className="ibtn" aria-label="New page" title="New page (Ctrl+Alt+N)" onClick={addNewPage}>{Icon.newPage()}</button>}
           {!app.view && page && (
+            <button className={`ibtn${narrow ? " big" : ""}`} aria-label="Page menu" title="Page font, info, focus mode, print…"
+              onClick={(e) => openMenuAt(e.currentTarget, pageMenu(page, () => setFocus(true)))}>{Icon.more()}</button>
+          )}
+          {!app.view && page && !narrow && (
             <button className={`ibtn star-btn${page.favorite ? " on" : ""}${narrow ? " big" : ""}`} aria-pressed={!!page.favorite}
               aria-label={page.favorite ? "Remove from favorites" : "Add to favorites"} title={page.favorite ? "Remove from favorites" : "Add to favorites"}
               onClick={() => void updateItem(page.id, { favorite: !page.favorite })}>{Icon.star(!!page.favorite)}</button>
           )}
-          <button className={`ibtn help-btn${narrow ? " big" : ""}`} aria-label="Help and tips" title="Help & tips (Ctrl+/)" onClick={() => setHelp(true)}>{Icon.help()}</button>
+          {!narrow && <button className={`ibtn help-btn`} aria-label="Help and tips" title="Help & tips (Ctrl+/)" onClick={() => setHelp(true)}>{Icon.help()}</button>}
           {narrow && <button className="ibtn big" aria-label="Open pages" onClick={() => setDrawer("right")}>{Icon.page()}</button>}
         </header>
         {app.view ? <ViewScreen view={app.view} /> : (
           <>
             {app.nav.notebookId ? <Tabs notebookId={app.nav.notebookId} /> : <div className="tabs" />}
-            <div className="page-wrap"><PageView /></div>
+            <div className={`page-wrap font-${look.font} size-${look.size}`}><PageView /></div>
           </>
         )}
       </main>
@@ -193,7 +207,7 @@ export function Shell() {
           <div className={`drawer drawer-${drawer}`}>
             <button className="ibtn drawer-x" aria-label="Close" onClick={() => setDrawer(null)}>{Icon.close()}</button>
             {drawer === "left"
-              ? <Sidebar mode="pinned" onNavigate={() => setDrawer(null)} onSettings={() => { setDrawer(null); setSettings(true); }} />
+              ? <Sidebar mode="pinned" onNavigate={() => setDrawer(null)} onSettings={() => { setDrawer(null); setSettings(true); }} onHelp={() => { setDrawer(null); setHelp(true); }} />
               : <PagesPanel mode="pinned" onNavigate={() => setDrawer(null)} />}
           </div>
         </div>
@@ -201,6 +215,7 @@ export function Shell() {
 
       {settings && <Settings onClose={() => setSettings(false)} />}
       {help && <Help onClose={() => setHelp(false)} />}
+      {focus && <button className="focus-exit" onClick={() => setFocus(false)}>Exit focus <kbd>Esc</kbd></button>}
       {searching && <SearchDialog onClose={() => setSearching(false)} />}
       <ImageViewerHost />
     </div>

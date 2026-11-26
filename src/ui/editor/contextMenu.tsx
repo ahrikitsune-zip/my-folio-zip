@@ -72,7 +72,7 @@ async function paste(editor: Editor, plain: boolean) {
   }
 }
 
-async function editLink(editor: Editor) {
+export async function editLink(editor: Editor) {
   const cur = editor.getAttributes("link").href as string | undefined;
   const r = await ask(cur ? "Edit link" : "Add a link", cur ?? "https://", "Save");
   if (!r) return;

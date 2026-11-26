@@ -7,6 +7,10 @@ import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-detai
 import { tableExtensions } from "./tables";
 import { FoldHeadings } from "./foldHeadings";
 import { FolioImage, Gallery, ImageDrop } from "./image";
+import { PageLinks } from "./insert";
+import TextAlign from "@tiptap/extension-text-align";
+import Subscript from "@tiptap/extension-subscript";
+import Superscript from "@tiptap/extension-superscript";
 
 export const extensions = [
   StarterKit.configure({ link: { openOnClick: false, autolink: true }, heading: { levels: [1, 2, 3] } }),
@@ -23,4 +27,8 @@ export const extensions = [
   FolioImage,
   Gallery,
   ImageDrop,
+  PageLinks,
+  TextAlign.configure({ types: ["heading", "paragraph"] }),
+  Subscript,
+  Superscript,
 ];

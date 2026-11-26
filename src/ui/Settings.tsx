@@ -3,10 +3,53 @@ import { connectDrive, lockNow, reconnect, syncNow, useApp } from "../lib/store"
 import { clientId, setClientId } from "../lib/drive";
 import { setPrefs, usePrefs } from "../lib/prefs";
 import { THEMES } from "../lib/themes";
+import { FONTS } from "./PageMenu";
+import { DEFAULT_ORDER, toolIcon, toolLabel } from "./editor/Toolbar";
+import { Sortable, SortableList } from "./sortable";
 import { Icon } from "./icons";
+
+/** Choose which toolbar buttons show, and in what order (drag, or use the arrows). */
+function ToolbarSettings({ back }: { back: () => void }) {
+  const prefs = usePrefs();
+  const order = [...(prefs.toolbar?.order?.length ? prefs.toolbar.order : DEFAULT_ORDER).filter((id) => DEFAULT_ORDER.includes(id)), ...DEFAULT_ORDER.filter((id) => !(prefs.toolbar?.order ?? []).includes(id) && (prefs.toolbar?.order?.length ?? 0) > 0)];
+  const hidden = new Set(prefs.toolbar?.hidden ?? []);
+  const save = (o: string[], h: Set<string>) => setPrefs({ toolbar: { order: o, hidden: [...h] } });
+  const move = (id: string, step: number) => {
+    const i = order.indexOf(id), j = i + step;
+    if (j < 0 || j >= order.length) return;
+    const o = [...order]; [o[i], o[j]] = [o[j], o[i]];
+    save(o, hidden);
+  };
+  return (
+    <div className="tb-settings">
+      <div className="row"><button className="ibtn" aria-label="Back to settings" onClick={back}>{Icon.back()}</button><h3 style={{ margin: 0 }}>Toolbar buttons</h3></div>
+      <p className="muted">Tick the buttons you want and drag them into your order. Buttons that don't fit go into the ••• menu.</p>
+      <SortableList ids={order} axis="y" onReorder={(o) => save(o, hidden)}>
+        <ul className="tb-list">
+          {order.map((id, i) => (
+            <Sortable key={id} id={id}>
+              {({ ref, style, dragProps, dragging }) => (
+                <li ref={ref} style={style} className={`${hidden.has(id) ? "off" : ""}${dragging ? " dragging" : ""}`}>
+                  <span className="grip" {...dragProps} aria-label={`Drag ${toolLabel(id)}`} title="Drag to move">⠿</span>
+                  <input type="checkbox" aria-label={`Show ${toolLabel(id)}`} checked={!hidden.has(id)} onChange={(e) => { const h = new Set(hidden); if (e.target.checked) h.delete(id); else h.add(id); save(order, h); }} />
+                  <span className="tb-ic" aria-hidden="true">{toolIcon(id)}</span>
+                  <span className="tb-name">{toolLabel(id)}</span>
+                  <button className="ibtn" aria-label={`Move ${toolLabel(id)} up`} disabled={i === 0} onClick={() => move(id, -1)}>↑</button>
+                  <button className="ibtn" aria-label={`Move ${toolLabel(id)} down`} disabled={i === order.length - 1} onClick={() => move(id, 1)}>↓</button>
+                </li>
+              )}
+            </Sortable>
+          ))}
+        </ul>
+      </SortableList>
+      <div className="row"><button className="btn" onClick={() => setPrefs({ toolbar: undefined })}>Reset to the standard toolbar</button><span className="sp" /><button className="btn primary" onClick={back}>Done</button></div>
+    </div>
+  );
+}
 
 export function Settings({ onClose }: { onClose: () => void }) {
   const prefs = usePrefs();
+  const [sub, setSub] = useState<null | "toolbar">(null);
   const { sync } = useApp();
   const [id, setId] = useState(clientId());
   const [err, setErr] = useState("");
@@ -15,6 +58,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
   return (
     <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
       <div className="modal settings" role="dialog" aria-modal="true" aria-label="Settings">
+        {sub === "toolbar" ? <ToolbarSettings back={() => setSub(null)} /> : <>
         <div className="row"><h3>Settings</h3><span className="sp" /><button className="ibtn" aria-label="Close settings" onClick={onClose} autoFocus>{Icon.close()}</button></div>
 
         <h4>Theme</h4>
@@ -52,6 +96,17 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <span>Off: the page you write on stays white while the rest of Folio goes dark.</span>
         </label>
 
+        <h4>Writing</h4>
+        <label className="fld">Default page font
+          <select value={prefs.pageFont ?? "inter"} onChange={(e) => setPrefs({ pageFont: e.target.value as typeof prefs.pageFont })} aria-label="Default page font">
+            {FONTS.map((f) => <option key={f.id} value={f.id}>{f.name} — {f.note}</option>)}
+          </select>
+        </label>
+        <div className="seg" role="radiogroup" aria-label="Default text size" style={{ marginTop: 8 }}>
+          {(["s", "m", "l"] as const).map((z) => <button key={z} role="radio" aria-checked={(prefs.textSize ?? "m") === z} className={(prefs.textSize ?? "m") === z ? "on" : ""} onClick={() => setPrefs({ textSize: z })}>{{ s: "Small text", m: "Medium text", l: "Large text" }[z]}</button>)}
+        </div>
+        <p className="muted small">Each page can pick its own in the page menu (••• at the top).</p>
+        <button className="btn wide" onClick={() => setSub("toolbar")}>Choose and arrange toolbar buttons…</button>
         <label className="chk">
           <input type="checkbox" checked={!!prefs.fixedToolbar} onChange={(e) => setPrefs({ fixedToolbar: e.target.checked })} />
           <b>Fixed toolbar on canvas pages too</b>
@@ -86,6 +141,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <h4>Security</h4>
         <p className="muted">Lock Folio on this device. You'll need your passphrase or recovery code to open it again.</p>
         <button className="btn" onClick={() => { onClose(); void lockNow(); }}>{Icon.lock()} Lock now</button>
+        </>}
       </div>
     </div>
   );

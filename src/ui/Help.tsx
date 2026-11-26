@@ -53,6 +53,8 @@ const TOPICS: Topic[] = [
       { k: "Ctrl K", t: "Search everything" }, { k: "Ctrl Alt N", t: "New page in this section" },
       { k: "Alt ←  or  Alt →", t: "Back or forward through the pages you opened" },
       { k: "Ctrl \\", t: "Show or hide notebooks" }, { k: "Ctrl ]", t: "Show or hide pages" },
+      { k: "Ctrl Shift F", t: "Focus mode (Esc to leave)" }, { k: "Ctrl ,  or  Ctrl .", t: "Subscript or superscript" },
+      { k: "Ctrl Shift L / E / R / J", t: "Align left, center, right, justify" },
       { k: "Ctrl /", t: "Open this help" }, { k: "Esc", t: "Close menus and dialogs" }
     ]
   },
@@ -65,6 +67,8 @@ const TOPICS: Topic[] = [
       { t: "Colors you save in the color picker show up on all your devices." },
       { t: "When the window is narrow, buttons that don't fit move into the ••• menu." },
       { t: "Hold the pointer on any button to see its name and shortcut." },
+      { t: "The + button inserts a table, picture, checklist, toggle, divider, code block, quote, a link to another page, or a date." },
+      { t: "Choose which toolbar buttons show and in what order: Settings → Choose and arrange toolbar buttons." },
       { t: "Right-click in your text for a menu with quick colors, Format, links, Insert, table options, and moving or deleting a block." },
       { t: "Shift + right-click opens the browser's own menu instead, with spelling fixes." }
     ]
@@ -128,6 +132,8 @@ const TOPICS: Topic[] = [
     tips: [
       { t: "Settings (bottom of the left panel) has eight themes, each with a light and a dark look." },
       { t: "Light or dark can follow your device, or stay fixed." },
+      { t: "The ••• at the top of a page has its font (Inter, Lexend, Serif, Handwritten, Mono) and text size; you can use them for the whole section. Settings has the default for every page." },
+      { t: "Also in that menu: page info (words, reading time, to-dos), focus mode (Ctrl+Shift+F, Esc to leave), open in a new window, and print or save as PDF." },
       { t: "The note page stays white in dark mode. Turn on Dark note page to darken it too." },
       { t: "Page width: Comfortable, Wide or Full." },
       { t: "Pin, unpin or hide each side panel with the buttons at its top. Unpinned panels slide out when you point at the edge." }

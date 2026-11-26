@@ -245,6 +245,10 @@ async function reload(ids: string[]) {
 
 /* ---------------- writing ---------------- */
 
+/* Several Folio windows on one device: tell the others what changed so they show it straight away. */
+const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("folio") : null;
+if (channel) channel.onmessage = (e) => { if (s.phase === "ready" && Array.isArray(e.data?.ids)) void reload(e.data.ids); };
+
 async function write(id: string, data: RecordData, sync = true) {
   const prev = s.recs.get(id);
   const updatedAt = Math.max(Date.now(), (prev?.updatedAt ?? 0) + 1);
@@ -254,6 +258,7 @@ async function write(id: string, data: RecordData, sync = true) {
   const old = await local.get(id);
   await local.put({ id, updatedAt, device: DEVICE, env: await encryptJson(dek!, data), dirty: true, remoteId: old?.remoteId, remoteModified: old?.remoteModified });
   if (!s.unsynced.includes(id)) set({ unsynced: [...s.unsynced, id] });
+  channel?.postMessage({ ids: [id] });
   if (sync) scheduleSync();
 }
 
@@ -602,6 +607,9 @@ export function openNotebook(notebookId: string) {
 }
 
 function restoreLastOpened() {
+  // A link like …/#p=<page id> (Open in new window) opens that page.
+  const m = location.hash.match(/^#p=([\w-]+)/);
+  if (m && isAlive(m[1]) && getItem(m[1])?.kind === "page") { openPage(m[1], false); return; }
   const last = sharedState().lastOpened;
   const target = last && isAlive(last.pageId) ? last.pageId : sharedState().recent.find((r) => isAlive(r.pageId))?.pageId;
   if (target) return openPage(target, false);

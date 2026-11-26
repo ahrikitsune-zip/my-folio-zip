@@ -29,6 +29,9 @@ export interface Item {
   /** Sections (and sticky boards): how pages or notes are ordered. Default "manual" = your own drag order. */
   pageSort?: "manual" | "edited" | "created" | "title";
   trashedAt?: number | null;
+  /** Pages (and sections, as the default for their pages): the font and text size to write in. */
+  font?: "inter" | "lexend" | "serif" | "hand" | "mono";
+  textSize?: "s" | "m" | "l";
   /** Starred: shows in the Favorites view. */
   favorite?: boolean;
   /** Deleted for good from the Trash. Kept as a tiny empty marker so other devices delete it too. */

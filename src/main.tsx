@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
 import "@fontsource/lexend/400.css";
 import "@fontsource/lexend/600.css";
+import "@fontsource-variable/source-serif-4";
+import "@fontsource/caveat/500.css";
 import "./styles.css";
 import { init, useApp } from "./lib/store";
 import { applyTheme } from "./lib/prefs";

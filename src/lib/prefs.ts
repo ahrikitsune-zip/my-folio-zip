@@ -16,6 +16,11 @@ export interface Prefs {
   collapsed: string[];
   /** Canvas pages: keep the toolbar fixed under the tabs instead of floating above the tile. */
   fixedToolbar?: boolean;
+  /** Your toolbar: button order, and the ones you hid. Empty = the standard toolbar. */
+  toolbar?: { order: string[]; hidden: string[] };
+  /** Font and text size for pages that don't pick their own. */
+  pageFont?: "inter" | "lexend" | "serif" | "hand" | "mono";
+  textSize?: "s" | "m" | "l";
 }
 const DEFAULTS: Prefs = { left: "pinned", right: "pinned", theme: "system", themeId: "sea-peony-rosewood", darkPage: false, pageWidth: "wide", collapsed: [] };
 

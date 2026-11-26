@@ -108,7 +108,7 @@ function SmartViews({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onNavigate: () => void; onSettings: () => void }) {
+export function Sidebar({ mode, onNavigate, onSettings, onHelp }: { mode: PanelMode; onNavigate: () => void; onSettings: () => void; onHelp?: () => void }) {
   const app = useApp();
   const prefs = usePrefs();
   const pinnedItems = items(app).filter((i) => i.pinned && isAlive(i.id, app) && i.kind !== "section" && i.kind !== "note" && i.kind !== "tile").sort((a, b) => a.title.localeCompare(b.title));
@@ -194,6 +194,7 @@ export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onN
       </div>
       <div className="side-foot">
         <button className="add-row" onClick={onSettings}>{Icon.gear()} Settings</button>
+        {onHelp && <button className="add-row" onClick={onHelp}>{Icon.help()} Help &amp; tips</button>}
       </div>
     </nav>
   );
