@@ -9,6 +9,7 @@ import { ItemMark, pickIcon } from "./IconPicker";
 import { PanelButtons, deleteItem, focusTitle } from "./Sidebar";
 import { ask, openMenu, openMenuAt, type MenuItem } from "./overlays";
 import { Sortable, SortableList, moveBy } from "./sortable";
+import { BoardIcon } from "./Board";
 
 type Sort = NonNullable<Item["pageSort"]>;
 const SORTS: { id: Sort; label: string }[] = [
@@ -18,11 +19,19 @@ const SORTS: { id: Sort; label: string }[] = [
   { id: "title", label: "Title A–Z" }
 ];
 
-export async function newPage(sectionId: string, parentPageId?: string) {
-  const id = await createItem("page", parentPageId ?? sectionId, "", { layout: "flowing" });
+export async function newPage(sectionId: string, parentPageId?: string, layout: "flowing" | "board" = "flowing") {
+  const id = await createItem("page", parentPageId ?? sectionId, layout === "board" ? "Sticky board" : "", { layout });
   openPage(id);
-  focusTitle();
+  if (layout === "board") setTimeout(() => { const t = document.querySelector(".board-title") as HTMLInputElement | null; t?.focus(); t?.select(); }, 40);
+  else focusTitle();
 }
+
+/** The page types you can add. Canvas pages arrive with the tiles phase. */
+const pageTypes = (sectionId: string, parentPageId: string | undefined, then: () => void): MenuItem[] => [
+  { label: "Flowing page", hint: "text", onSelect: () => { then(); void newPage(sectionId, parentPageId); } },
+  { label: "Sticky board", hint: "notes", onSelect: () => { then(); void newPage(sectionId, parentPageId, "board"); } },
+  { label: "Canvas page (coming soon)", disabled: true, onSelect: () => {} }
+];
 
 function pageMenu(p: ItemRow, sectionId: string, siblings: string[], manual: boolean, onNavigate: () => void): MenuItem[] {
   const isSub = getItem(p.parentId)?.kind === "page";
@@ -32,7 +41,8 @@ function pageMenu(p: ItemRow, sectionId: string, siblings: string[], manual: boo
     ...(i >= 0 && i < siblings.length - 1 ? [{ label: "Move down", onSelect: () => moveBy(siblings, p.id, 1) }] : [])
   ] : [];
   return [
-    ...(!isSub ? [{ label: "Add sub-page", onSelect: () => { onNavigate(); void newPage(sectionId, p.id); } }] : []),
+    ...(!isSub ? [{ label: "Add sub-page", onSelect: () => { onNavigate(); void newPage(sectionId, p.id); } },
+      { label: "Add sub-page of type", onSelect: () => {}, sub: pageTypes(sectionId, p.id, onNavigate) }] : []),
     { label: "Rename…", onSelect: async () => { const r = await ask("Rename page", p.title || "Untitled page"); if (r) await updateItem(p.id, { title: r.text }); } },
     { label: "Icon or image…", onSelect: () => pickIcon(p) },
     { label: p.pinned ? "Unpin" : "Pin to top", onSelect: () => void updateItem(p.id, { pinned: !p.pinned }) },
@@ -53,7 +63,7 @@ function PageRow({ p, sub, sectionId, siblings, manual, current, onOpen, onNavig
           onContextMenu={(e) => openMenu(e, menu())}>
           <button className="lbl" {...(manual ? dragProps : {})} onClick={onOpen} aria-current={current ? "page" : undefined}
             title={manual ? "Drag to reorder" : undefined}>
-            {(p.emoji || p.image) && <ItemMark item={p} fallback={null} />}
+            {(p.emoji || p.image) ? <ItemMark item={p} fallback={null} /> : p.layout === "board" ? <span className="pg-ic board-ic" title="Sticky board"><BoardIcon /></span> : null}
             <span className="txt">{p.title || "Untitled page"}</span>
             {p.pinned && sub && <span className="pin-mark" aria-label="Pinned">{Icon.pin(true)}</span>}
           </button>
@@ -118,7 +128,11 @@ export function PagesPanel({ mode, onNavigate }: { mode: PanelMode; onNavigate: 
       </div>
       {sectionId ? (
         <div className="pages-scroll">
-          <button className="add-row accent" onClick={() => { onNavigate(); void newPage(sectionId); }}>{Icon.plus()} Add page</button>
+          <div className="add-split">
+            <button className="add-row accent" onClick={() => { onNavigate(); void newPage(sectionId); }}>{Icon.plus()} Add page</button>
+            <button className="ibtn" aria-label="Add a page of another type" title="Add a sticky board or another page type"
+              onClick={(e) => openMenuAt(e.currentTarget, pageTypes(sectionId, undefined, onNavigate))}><Caret open={false} /></button>
+          </div>
           {pinned.length > 0 && (
             <>
               <button className="pinned-h" aria-expanded={pinnedOpen}

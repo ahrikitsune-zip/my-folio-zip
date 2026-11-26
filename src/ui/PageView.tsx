@@ -2,35 +2,16 @@
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { EditorState } from "@tiptap/pm/state";
-import StarterKit from "@tiptap/starter-kit";
-import { Color, TextStyle } from "@tiptap/extension-text-style";
-import { Highlight } from "@tiptap/extension-highlight";
-import { TaskItem, TaskList } from "@tiptap/extension-list";
-import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
-import { tableExtensions } from "./editor/tables";
 import { TableBar } from "./editor/TableBar";
 import { onEditorContextMenu } from "./editor/contextMenu";
 import { useApp, getItem, pageDoc, setPageDoc, updateItem } from "../lib/store";
 import type { DocJSON } from "../lib/model";
 import { usePrefs } from "../lib/prefs";
-import { FoldHeadings } from "./editor/foldHeadings";
+import { extensions } from "./editor/extensions";
+import { BoardView } from "./Board";
 import { Toolbar } from "./editor/Toolbar";
 import { Icon } from "./icons";
 import { newPage } from "./Pages";
-
-const extensions = [
-  StarterKit.configure({ link: { openOnClick: false, autolink: true }, heading: { levels: [1, 2, 3] } }),
-  TextStyle,
-  Color,
-  Highlight.configure({ multicolor: true }),
-  TaskList,
-  TaskItem.configure({ nested: true }),
-  Details.configure({ persist: true, HTMLAttributes: { class: "toggle" } }),
-  DetailsSummary,
-  DetailsContent,
-  ...tableExtensions,
-  FoldHeadings,
-];
 
 const EMPTY: DocJSON = { type: "doc", content: [{ type: "paragraph" }] };
 
@@ -138,6 +119,8 @@ export function PageView() {
       </div>
     );
   }
+
+  if (page.layout === "board") return <BoardView page={page} />;
 
   const saveTitle = (v: string) => { clearTimeout(timers.current.title); timers.current.title = window.setTimeout(() => void updateItem(page.id, { title: v }), 400); };
   const created = new Date(page.createdAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });

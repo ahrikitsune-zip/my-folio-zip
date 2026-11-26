@@ -1,10 +1,10 @@
 // Data model. Everything the user creates is a record; records sync one file each.
 
-export type ItemKind = "notebook" | "section" | "page";
+export type ItemKind = "notebook" | "section" | "page" | "note";
 
 export interface Item {
   kind: ItemKind;
-  /** notebook: parent notebook or null · section: its notebook · page: its section, or a page for a sub-page */
+  /** notebook: parent notebook or null · section: its notebook · page: its section, or a page for a sub-page · note: its sticky board (a page) */
   parentId: string | null;
   title: string;
   color?: string;
@@ -14,8 +14,11 @@ export interface Item {
   order: number;
   pinned?: boolean;
   /** Pages only: picked when the page is created, never changed. */
-  layout?: "flowing" | "canvas";
-  /** Sections only: how the page list is ordered. Default "manual" = your own drag order. */
+  layout?: "flowing" | "canvas" | "board";
+  /** Sticky notes only: width in board columns, and a height (px) you dragged it to (null = fits its text). */
+  w?: number;
+  h?: number | null;
+  /** Sections (and sticky boards): how pages or notes are ordered. Default "manual" = your own drag order. */
   pageSort?: "manual" | "edited" | "created" | "title";
   trashedAt?: number | null;
   /** Starred: shows in the Favorites view. */

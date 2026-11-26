@@ -29,9 +29,9 @@ export function openMenu(e: { clientX: number; clientY: number; preventDefault?:
   overlay = { kind: "menu", x: e.clientX, y: e.clientY, items, header };
   emit();
 }
-export function openMenuAt(el: HTMLElement, items: MenuItem[]) {
+export function openMenuAt(el: HTMLElement, items: MenuItem[], header?: (close: () => void) => ReactNode) {
   const r = el.getBoundingClientRect();
-  openMenu({ clientX: r.left, clientY: r.bottom + 4 }, items);
+  openMenu({ clientX: r.left, clientY: r.bottom + 4 }, items, header);
 }
 /** A name prompt; pass a color to also show the color picker (the result then carries the picked hex). */
 export function ask(title: string, value = "", confirm = "Save", color?: string) {

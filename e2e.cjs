@@ -99,7 +99,7 @@ const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
   await p.keyboard.type("Who owns what.");
   // sub-page + pin
   await p.locator(".page-row", { hasText: "Weekly sync — Nov 18" }).click({ button: "right" });
-  await p.getByRole("menuitem", { name: "Add sub-page" }).click();
+  await p.getByRole("menuitem", { name: "Add sub-page", exact: true }).click();
   await freshPage(p); await p.locator(".page-title").fill("Action items");
   await p.locator(".page-row", { hasText: "Weekly sync — Nov 18" }).click({ button: "right" });
   await p.getByRole("menuitem", { name: "Pin" }).click();

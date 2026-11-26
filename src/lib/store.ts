@@ -377,7 +377,7 @@ export async function purgeItem(id: string) {
     const it = getItem(x);
     if (!it) continue;
     await write(x, { type: "item", item: { kind: it.kind, parentId: it.parentId, title: "", order: it.order, createdAt: it.createdAt, trashedAt: it.trashedAt ?? now, purged: true } });
-    if (it.kind === "page" && s.recs.has(contentId(x))) await write(contentId(x), { type: "content", content: { doc: { type: "doc", content: [{ type: "paragraph" }] } } });
+    if ((it.kind === "page" || it.kind === "note") && s.recs.has(contentId(x))) await write(contentId(x), { type: "content", content: { doc: { type: "doc", content: [{ type: "paragraph" }] } } });
   }
 }
 export async function emptyTrash() { for (const t of trashed()) await purgeItem(t.id); }
@@ -391,7 +391,7 @@ export interface Todo { pageId: string; index: number; text: string; checked: bo
 export function todos(state = s): Todo[] {
   const out: Todo[] = [];
   for (const p of items(state)) {
-    if (p.kind !== "page" || !isAlive(p.id, state)) continue;
+    if ((p.kind !== "page" && p.kind !== "note") || !isAlive(p.id, state)) continue;
     const doc = pageDoc(p.id, state);
     let index = 0;
     const walk = (n: DocJSON) => {
@@ -405,6 +405,12 @@ export function todos(state = s): Todo[] {
     walk(doc);
   }
   return out;
+}
+/** The first line of text in a page or note (sticky notes have no title of their own). */
+export function docTitle(id: string, state = s): string {
+  const doc = pageDoc(id, state);
+  for (const b of doc.content ?? []) { const t = textOf(b).trim(); if (t) return t; }
+  return "";
 }
 const textOf = (n: DocJSON): string => (n.text ?? "") + (n.content?.map(textOf).join("") ?? "");
 
@@ -424,8 +430,9 @@ export async function setTodoChecked(pageId: string, index: number, checked: boo
 export function unsyncedItems(state = s): ItemRow[] {
   const seen = new Set<string>();
   for (const id of state.unsynced) {
-    const itemId = id.startsWith("c_") ? id.slice(2) : id;
-    const it = getItem(itemId, state);
+    let itemId = id.startsWith("c_") ? id.slice(2) : id;
+    let it = getItem(itemId, state);
+    if (it?.kind === "note" && it.parentId) { itemId = it.parentId; it = getItem(itemId, state); } // a note shows as its board
     if (it && !it.purged) seen.add(itemId);
   }
   return [...seen].map((id) => getItem(id, state)!).filter(Boolean);

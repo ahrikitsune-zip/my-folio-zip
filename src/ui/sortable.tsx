@@ -4,13 +4,13 @@ import {
   DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent
 } from "@dnd-kit/core";
 import {
-  SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy
+  SortableContext, arrayMove, horizontalListSortingStrategy, rectSortingStrategy, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { reorder } from "../lib/store";
 
 /** A list whose items can be dragged into a new order. `ids` is the current order; dropping saves the new one. */
-export function SortableList({ ids, axis, disabled, children }: { ids: string[]; axis: "x" | "y"; disabled?: boolean; children: ReactNode }) {
+export function SortableList({ ids, axis, disabled, children }: { ids: string[]; axis: "x" | "y" | "grid"; disabled?: boolean; children: ReactNode }) {
   const sensors = useSensors(
     // A small move before dragging starts, so clicks and taps still work.
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -26,7 +26,7 @@ export function SortableList({ ids, axis, disabled, children }: { ids: string[];
   };
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-      <SortableContext items={ids} strategy={axis === "x" ? horizontalListSortingStrategy : verticalListSortingStrategy} disabled={disabled}>
+      <SortableContext items={ids} strategy={axis === "x" ? horizontalListSortingStrategy : axis === "grid" ? rectSortingStrategy : verticalListSortingStrategy} disabled={disabled}>
         {children}
       </SortableContext>
     </DndContext>

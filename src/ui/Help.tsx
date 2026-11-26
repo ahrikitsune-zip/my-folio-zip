@@ -96,6 +96,8 @@ const TOPICS: Topic[] = [
       { t: "Double-click a section tab to rename it or change its color." },
       { t: "Icon or image… puts an emoji or a small picture in place of the color dot." },
       { t: "Drag section tabs left or right, and pages up or down, to put them in your own order." },
+      { t: "The arrow next to Add page makes a sticky board: notes that float into columns like a pinboard." },
+      { t: "On a board, click a note to write in it, drag it to rearrange, and drag its corner to make it wider or taller. The ••• on a note has its color, pin, copy, turn into a page, move and delete." },
       { t: "On a phone or tablet: press and hold, then drag." },
       { t: "The ↑↓ button on the page list sorts by My order, Last edited, Date created or Title." },
       { t: "Pin to top keeps a page in the Pinned group at the top of the list." },
