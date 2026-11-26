@@ -14,6 +14,8 @@ export interface Prefs {
   /** How wide the writing area is. */
   pageWidth: "comfortable" | "wide" | "full";
   collapsed: string[];
+  /** Canvas pages: keep the toolbar fixed under the tabs instead of floating above the tile. */
+  fixedToolbar?: boolean;
 }
 const DEFAULTS: Prefs = { left: "pinned", right: "pinned", theme: "system", themeId: "sea-peony-rosewood", darkPage: false, pageWidth: "wide", collapsed: [] };
 

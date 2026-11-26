@@ -9,6 +9,7 @@ import type { DocJSON } from "../lib/model";
 import { usePrefs } from "../lib/prefs";
 import { extensions } from "./editor/extensions";
 import { BoardView } from "./Board";
+import { CanvasView } from "./Canvas";
 import { Toolbar } from "./editor/Toolbar";
 import { Icon } from "./icons";
 import { newPage } from "./Pages";
@@ -121,6 +122,7 @@ export function PageView() {
   }
 
   if (page.layout === "board") return <BoardView page={page} />;
+  if (page.layout === "canvas") return <CanvasView page={page} />;
 
   const saveTitle = (v: string) => { clearTimeout(timers.current.title); timers.current.title = window.setTimeout(() => void updateItem(page.id, { title: v }), 400); };
   const created = new Date(page.createdAt).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });

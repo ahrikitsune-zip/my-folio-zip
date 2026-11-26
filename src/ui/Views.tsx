@@ -8,6 +8,7 @@ import { Icon } from "./icons";
 import { ItemMark } from "./IconPicker";
 import { confirmBox, openMenuAt, showToast } from "./overlays";
 import { BoardIcon } from "./Board";
+import { CanvasIcon } from "./Canvas";
 
 export const VIEWS: { id: View; label: string; icon: () => ReactNode }[] = [
   { id: "all", label: "All pages", icon: () => Icon.pages() },
@@ -29,8 +30,10 @@ const ago = (t: number) => {
 };
 /** "Notebook › Section" (› parent page) for a page, without the page itself. */
 const where = (it: ItemRow) => path(it.parentId).map((p) => p.title || "Untitled").join(" › ");
-const KIND: Record<string, string> = { notebook: "Notebook", section: "Section", page: "Page", note: "Sticky note" };
-const title = (it: ItemRow) => it.kind === "note" ? (docTitle(it.id).slice(0, 60) || "Untitled note") : it.title || (it.kind === "page" ? "Untitled page" : "Untitled");
+const KIND: Record<string, string> = { notebook: "Notebook", section: "Section", page: "Page", note: "Sticky note", tile: "Canvas tile" };
+const title = (it: ItemRow) => it.kind === "note" ? (docTitle(it.id).slice(0, 60) || "Untitled note")
+  : it.kind === "tile" ? (it.title || docTitle(it.id).slice(0, 60) || "Untitled tile")
+  : it.title || (it.kind === "page" ? "Untitled page" : "Untitled");
 
 function PageRow({ it, meta, actions }: { it: ItemRow; meta?: ReactNode; actions?: ReactNode }) {
   return (
@@ -96,12 +99,12 @@ function Todo() {
       </div>
       {order.length === 0 ? <Empty>No open checklist items. Add one on any page with the checklist button, or type <kbd>[ ]</kbd> and a space.</Empty> : order.map((pid) => {
         const p = getItem(pid, app)!;
-        const board = p.kind === "note" ? getItem(p.parentId, app) : undefined;
+        const board = p.kind === "note" || p.kind === "tile" ? getItem(p.parentId, app) : undefined;
         return (
           <section key={pid} className="todo-group">
             <button className="todo-page" onClick={() => openPage(board ? board.id : pid)}>
-              {board ? <span className="pg-ic"><BoardIcon /></span> : <ItemMark item={p} fallback={<span className="pg-ic">{Icon.page()}</span>} />}
-              <b>{board ? `${board.title || "Untitled board"} · ${title(p)}` : title(p)}</b><span className="view-where">{where(board ?? p)}</span>
+              {board ? <span className="pg-ic">{p.kind === "tile" ? <CanvasIcon /> : <BoardIcon />}</span> : <ItemMark item={p} fallback={<span className="pg-ic">{Icon.page()}</span>} />}
+              <b>{board ? `${board.title || "Untitled"} · ${title(p)}` : title(p)}</b><span className="view-where">{where(board ?? p)}</span>
             </button>
             <ul className="todo-list">
               {groups.get(pid)!.map((t) => (
@@ -171,11 +174,11 @@ function Trash() {
   const daysLeft = (t: number) => Math.max(0, Math.ceil(TRASH_DAYS - (Date.now() - t) / 86400000));
   const restore = (it: ItemRow) => {
     void restoreItem(it.id);
-    const target = it.kind === "note" ? it.parentId! : it.id;
-    showToast(`Restored “${title(it)}”`, it.kind === "page" || it.kind === "note" ? { label: "Open", run: () => openPage(target) } : undefined);
+    const target = it.kind === "note" || it.kind === "tile" ? it.parentId! : it.id;
+    showToast(`Restored “${title(it)}”`, it.kind === "page" || it.kind === "note" || it.kind === "tile" ? { label: "Open", run: () => openPage(target) } : undefined);
   };
   const forever = async (it: ItemRow) => {
-    const inside = it.kind === "note" || (it.kind === "page" && it.layout !== "board") ? "" : " and everything in it";
+    const inside = it.kind === "note" || it.kind === "tile" || (it.kind === "page" && it.layout !== "board" && it.layout !== "canvas") ? "" : " and everything in it";
     if (await confirmBox(`Delete “${title(it)}” forever?`, `This ${KIND[it.kind].toLowerCase()}${inside} will be gone from all your devices. This can't be undone.`, "Delete forever")) await purgeItem(it.id);
   };
   return (
@@ -192,7 +195,7 @@ function Trash() {
           {list.map((it) => (
             <li key={it.id} className="view-row">
               <span className="view-open static">
-                <ItemMark item={it} fallback={<span className="pg-ic">{it.kind === "note" || it.layout === "board" ? <BoardIcon /> : it.kind === "page" ? Icon.page() : it.kind === "notebook" ? Icon.book() : Icon.tab()}</span>} />
+                <ItemMark item={it} fallback={<span className="pg-ic">{it.kind === "tile" || it.layout === "canvas" ? <CanvasIcon /> : it.kind === "note" || it.layout === "board" ? <BoardIcon /> : it.kind === "page" ? Icon.page() : it.kind === "notebook" ? Icon.book() : Icon.tab()}</span>} />
                 <span className="view-main"><span className="view-title">{title(it)}</span><span className="view-where">{KIND[it.kind]}{where(it) ? ` · from ${where(it)}` : ""}</span></span>
                 <span className="view-meta">deleted {ago(it.trashedAt!)} · {daysLeft(it.trashedAt!)} days left</span>
               </span>

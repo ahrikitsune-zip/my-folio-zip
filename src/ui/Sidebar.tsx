@@ -35,10 +35,10 @@ export async function newSection(notebookId: string) {
 }
 
 export async function deleteItem(it: ItemRow) {
-  const what = it.kind === "notebook" ? "notebook" : it.kind === "section" ? "section" : it.kind === "note" ? "note" : it.layout === "board" ? "sticky board" : "page";
+  const what = it.kind === "notebook" ? "notebook" : it.kind === "section" ? "section" : it.kind === "note" ? "note" : it.kind === "tile" ? "tile" : it.layout === "board" ? "sticky board" : it.layout === "canvas" ? "canvas page" : "page";
   const kids = it.kind === "page" ? children(it.id, "page").length : 0;
-  const inside = it.kind === "notebook" || it.kind === "section" || it.layout === "board" ? " and everything in it" : it.kind === "note" ? "" : kids ? ` and its ${kids} sub-page${kids > 1 ? "s" : ""}` : "";
-  const name = it.kind === "note" ? (docTitle(it.id).slice(0, 40) || "Untitled note") : it.title || "Untitled page";
+  const inside = it.kind === "notebook" || it.kind === "section" || it.layout === "board" || it.layout === "canvas" ? " and everything in it" : it.kind === "note" || it.kind === "tile" ? "" : kids ? ` and its ${kids} sub-page${kids > 1 ? "s" : ""}` : "";
+  const name = it.kind === "note" ? (docTitle(it.id).slice(0, 40) || "Untitled note") : it.kind === "tile" ? (it.title || docTitle(it.id).slice(0, 40) || "Untitled tile") : it.title || "Untitled page";
   // Always ask first, so nothing is deleted by a stray click.
   if (!(await confirmBox(`Delete “${name}”?`, `The ${what}${inside} will move to the Trash. You can restore it from there for ${TRASH_DAYS} days.`))) return;
   await trashItem(it.id);
@@ -109,7 +109,7 @@ function SmartViews({ onNavigate }: { onNavigate: () => void }) {
 export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onNavigate: () => void; onSettings: () => void }) {
   const app = useApp();
   const prefs = usePrefs();
-  const pinnedItems = items(app).filter((i) => i.pinned && isAlive(i.id, app) && i.kind !== "section" && i.kind !== "note").sort((a, b) => a.title.localeCompare(b.title));
+  const pinnedItems = items(app).filter((i) => i.pinned && isAlive(i.id, app) && i.kind !== "section" && i.kind !== "note" && i.kind !== "tile").sort((a, b) => a.title.localeCompare(b.title));
   const recent = sharedState(app).recent.filter((r) => isAlive(r.pageId, app) && getItem(r.pageId, app)?.kind === "page").slice(0, 5);
   const activePath = new Set(path(app.nav.notebookId, app).map((p) => p.id));
   const go = (fn: () => void) => { fn(); onNavigate(); };

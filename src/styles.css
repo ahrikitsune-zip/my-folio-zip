@@ -545,3 +545,75 @@ button.view-open:hover { background: color-mix(in srgb, var(--page-fg) 5%, trans
 .note-colors .qb-sw.mark.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--fg); }
 @media (hover: none) { .note-tools, .note-grip { opacity: .85; } }
 @media (max-width: 820px) { .board { padding: 16px 14px 40vh; } .board-title { font-size: 22px; } .board-search { max-width: 140px; } }
+
+/* Canvas pages */
+.canvas-scroll { background-color: var(--page-bg); background-image: radial-gradient(color-mix(in srgb, var(--page-fg) 16%, transparent) 1px, transparent 1px); background-size: 22px 22px; background-attachment: local; overflow: auto; }
+.canvas-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; padding: 22px 28px 8px; position: sticky; left: 0; max-width: calc(100vw - 40px); }
+.canvas-head .btn.sm { align-self: center; }
+.canvas-area { position: relative; margin: 64px 28px 28px; min-height: 60vh; cursor: crosshair; }
+.canvas-area.stacked { display: flex; flex-direction: column; gap: 14px; margin: 10px 14px 40vh; cursor: auto; width: auto !important; height: auto !important; }
+.canvas-empty { position: absolute; left: 0; top: 0; padding: 12px 16px; border: 1.5px dashed color-mix(in srgb, var(--page-fg) 25%, transparent); border-radius: 12px; color: var(--page-muted); pointer-events: none; margin: 0; }
+.canvas-area.stacked .canvas-empty { position: static; }
+.canvas-guide { position: absolute; border-left: 1.5px dashed var(--accent); border-top: 1.5px dashed var(--accent); pointer-events: none; z-index: 60; }
+
+.tile { position: absolute; box-sizing: border-box; background: var(--page-bg); color: var(--page-fg); border: 1px solid color-mix(in srgb, var(--page-fg) 14%, transparent); border-radius: 12px; box-shadow: 0 1px 3px rgba(20,30,60,.07); cursor: auto; --page-line: color-mix(in srgb, var(--page-fg) 18%, transparent); }
+.canvas-area.stacked .tile { position: relative; width: auto; }
+.tile.active { box-shadow: 0 0 0 2px var(--accent), 0 10px 26px rgba(20,30,60,.14); border-color: transparent; }
+.tile.moving { box-shadow: 0 0 0 2px var(--accent), 0 18px 40px rgba(20,30,60,.24); transform: rotate(-.5deg); opacity: .95; }
+.tile.s-stripe { border-top: 6px solid var(--tc); }
+.tile.s-tint { background: color-mix(in srgb, var(--tc) 55%, var(--page-bg)); border: 1.5px solid var(--tc); --page-fg: #2B2B2E; color: #2B2B2E; }
+.tile.s-header { overflow: hidden; }
+.tile-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px 2px; cursor: grab; min-height: 22px; }
+.canvas-area.stacked .tile-head { cursor: auto; }
+.tile.s-header .tile-head { background: var(--tc); color: var(--tc-fg); padding: 11px 16px; border-radius: 0; }
+.tile.s-header.no-title .tile-head { padding: 4px 16px; min-height: 10px; }
+.tile-head.bare { padding: 4px 8px 0; min-height: 14px; justify-content: flex-end; }
+.tile-title { flex: 1; min-width: 0; border: 0; outline: none; background: none; color: inherit; font-weight: 700; font-size: 17px; line-height: 1.3; padding: 0; cursor: text; }
+.tile-title::placeholder { color: inherit; opacity: .28; font-weight: 500; }
+.tile-progress { font-size: 12px; font-weight: 600; border-radius: 99px; padding: 2px 8px; background: color-mix(in srgb, var(--page-bg) 80%, transparent); color: var(--page-fg); white-space: nowrap; }
+.tile.s-header .tile-progress { background: rgba(255,255,255,.75); color: #26344F; }
+.tile-fold, .tile-more { width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: inherit; opacity: .7; flex: none; }
+.tile-more { opacity: 0; transition: opacity .12s; }
+.tile:hover .tile-more, .tile.active .tile-more, .canvas-area.stacked .tile-more { opacity: .75; }
+.tile-fold:hover, .tile-more:hover { opacity: 1; background: color-mix(in srgb, currentColor 12%, transparent); }
+.tile-content { padding: 6px 16px 14px; }
+.tile.s-header .tile-content { padding-top: 10px; }
+.tile .tile-body { font-size: 14.5px; line-height: 1.6; padding: 0; margin: 0; min-height: 0; }
+.tile .tile-body > :first-child { margin-top: 0; }
+.tile .tile-body > :last-child { margin-bottom: 0; }
+.tile .tile-body h1 { font-size: 20px; } .tile .tile-body h2 { font-size: 17px; } .tile .tile-body h3 { font-size: 15px; }
+.tile-static { cursor: text; min-height: 1.6em; }
+.tile-resize { position: absolute; top: 10px; bottom: 10px; right: -5px; width: 10px; cursor: ew-resize; border-radius: 4px; }
+.tile-resize::after { content: ""; position: absolute; top: 50%; left: 3px; width: 4px; height: 30px; margin-top: -15px; border-radius: 2px; background: var(--accent); opacity: 0; transition: opacity .12s; }
+.tile:hover .tile-resize::after, .tile.active .tile-resize::after { opacity: .55; }
+.tile-toolbar { position: absolute; z-index: 40; width: min(620px, calc(100vw - 80px)); }
+.toolbar.floating { border: 1px solid var(--page-line, var(--line)); border-radius: 10px; box-shadow: 0 8px 24px rgba(20,30,60,.16); background: var(--page-bg); padding: 2px 6px; min-height: 0; }
+.tile-btn { width: auto !important; padding: 0 8px; gap: 6px; display: inline-flex !important; align-items: center; font-size: 13px; font-weight: 600; color: var(--page-fg) !important; }
+.tile-chip { width: 12px; height: 12px; border-radius: 3px; background: var(--tc); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+
+/* Tile settings */
+.tile-settings { min-width: 300px; }
+.tile-settings h3 { margin-bottom: 8px; }
+.lbl-sm { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
+.ts-styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ts-style { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 4px; border-radius: 9px; font-size: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+.ts-style.on { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); font-weight: 600; }
+.ts-mini { width: 44px; height: 30px; border-radius: 5px; background: #fff; border: 1px solid #DCE1E8; box-sizing: border-box; }
+.ts-mini.s-stripe { border-top: 5px solid var(--tc); }
+.ts-mini.s-header { background: linear-gradient(var(--tc) 0 38%, #fff 38%); }
+.ts-mini.s-tint { background: color-mix(in srgb, var(--tc) 55%, #fff); border-color: var(--tc); }
+.tile-switch { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 4px; border-radius: 8px; text-align: left; }
+.tile-switch:hover { background: var(--hover); }
+.ts-text { flex: 1; display: flex; flex-direction: column; }
+.ts-text b { font-weight: 500; }
+.ts-text span { font-size: 12px; color: var(--muted); }
+.ts-track { flex: none; width: 34px; height: 20px; border-radius: 99px; background: var(--line); position: relative; transition: background .12s; }
+.ts-track span { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: left .12s; }
+.ts-track.on { background: var(--accent); }
+.ts-track.on span { left: 16px; }
+.btn.ghost { border-color: transparent; background: none; color: var(--accent-ink, var(--accent)); justify-content: flex-start; margin-top: 4px; }
+.swatches .swatch-more { display: grid; place-items: center; font-weight: 600; background: var(--bg) !important; color: var(--fg); }
+
+/* The note page is light unless "Dark note page" is on: native checkboxes and inputs follow it. */
+.page-wrap, .view-screen { color-scheme: light; }
+:root[data-page="dark"] .page-wrap, :root[data-page="dark"] .view-screen { color-scheme: dark; }

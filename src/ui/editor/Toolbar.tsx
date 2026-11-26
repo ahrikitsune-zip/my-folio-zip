@@ -103,7 +103,8 @@ const TOOLS: Tool[] = [
 
 const BTN = 34, SEP = 13, MORE = 38;
 
-export function Toolbar({ editor }: { editor: Editor }) {
+/** The formatting bar. `floating` draws it as a card (above a canvas tile); `trailing` adds buttons at the end (e.g. Tile). */
+export function Toolbar({ editor, floating, trailing, reserve = 0 }: { editor: Editor; floating?: boolean; trailing?: ReactNode; reserve?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(TOOLS.length);
   // Re-render on selection changes so active states stay right.
@@ -121,7 +122,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
     const el = ref.current;
     if (!el) return;
     const measure = () => {
-      const w = el.clientWidth - 16;
+      const w = el.clientWidth - 16 - reserve;
       let used = 0, n = 0;
       for (const t of TOOLS) {
         const add = BTN + (t.sepBefore && n > 0 ? SEP : 0);
@@ -143,7 +144,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
   };
   const shown = TOOLS.slice(0, fit), hidden = TOOLS.slice(fit);
   return (
-    <div className="toolbar" role="toolbar" aria-label="Formatting" ref={ref} onMouseDown={(e) => { if ((e.target as HTMLElement).closest("button")) e.preventDefault(); }}>
+    <div className={`toolbar${floating ? " floating" : ""}`} role="toolbar" aria-label="Formatting" ref={ref} onMouseDown={(e) => { if ((e.target as HTMLElement).closest("button")) e.preventDefault(); }}>
       {shown.map((t, i) => (
         <span key={t.id} className="tb-item">
           {t.sepBefore && i > 0 && <span className="tb-sep" aria-hidden="true" />}
@@ -159,6 +160,7 @@ export function Toolbar({ editor }: { editor: Editor }) {
           <S><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></S>
         </button>
       )}
+      {trailing}
     </div>
   );
 }

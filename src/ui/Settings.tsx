@@ -52,6 +52,12 @@ export function Settings({ onClose }: { onClose: () => void }) {
           <span>Off: the page you write on stays white while the rest of Folio goes dark.</span>
         </label>
 
+        <label className="chk">
+          <input type="checkbox" checked={!!prefs.fixedToolbar} onChange={(e) => setPrefs({ fixedToolbar: e.target.checked })} />
+          <b>Fixed toolbar on canvas pages too</b>
+          <span>Off: on canvas pages the toolbar floats above the tile you're editing.</span>
+        </label>
+
         <h4>Sync</h4>
         {local ? (
           <>

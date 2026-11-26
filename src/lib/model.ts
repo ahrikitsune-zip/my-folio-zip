@@ -1,6 +1,6 @@
 // Data model. Everything the user creates is a record; records sync one file each.
 
-export type ItemKind = "notebook" | "section" | "page" | "note";
+export type ItemKind = "notebook" | "section" | "page" | "note" | "tile";
 
 export interface Item {
   kind: ItemKind;
@@ -18,6 +18,14 @@ export interface Item {
   /** Sticky notes only: width in board columns, and a height (px) you dragged it to (null = fits its text). */
   w?: number;
   h?: number | null;
+  /** Canvas tiles only: position (px from the top-left of the canvas; w above is the width in px), look and parts. */
+  x?: number;
+  y?: number;
+  tstyle?: "stripe" | "header" | "tint" | "plain";
+  showTitle?: boolean;
+  progress?: boolean;
+  collapsible?: boolean;
+  collapsed?: boolean;
   /** Sections (and sticky boards): how pages or notes are ordered. Default "manual" = your own drag order. */
   pageSort?: "manual" | "edited" | "created" | "title";
   trashedAt?: number | null;
@@ -38,6 +46,8 @@ export interface SharedState {
   recent: { pageId: string; at: number }[];
   /** Colors saved in the color picker, shared by every device. */
   swatches?: string[];
+  /** The look new canvas tiles start with ("Make this the default for new tiles"). */
+  tileDefaults?: { tstyle?: string; color?: string; showTitle?: boolean; progress?: boolean; collapsible?: boolean };
 }
 
 export type RecordData =
