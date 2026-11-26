@@ -4,7 +4,12 @@ import { useEditorState, type Editor } from "@tiptap/react";
 import { confirmBox, openDialog, openMenuAt, showToast, type MenuItem } from "../overlays";
 import { ColorPicker } from "../ColorPicker";
 import { pickerPresets } from "../../lib/themes";
-import { TABLE_STYLES, hasHeaderColumn, hasHeaderRow, selectColumn, sortByColumn, tableAt, type TableStyle } from "./tables";
+import {
+  TABLE_STYLES, TOTALS, duplicateColumn, duplicateRow, duplicateTable, hasHeaderColumn, hasHeaderRow, moveColumn, moveRow, selectColumn,
+  setCellTag, setColumnWidths, setTableFilter, sortByColumn, tableAt, tableFilter, tagsOf, type TableStyle, type Tag, type TotalFn
+} from "./tables";
+import { insertDate } from "./insert";
+import { ask } from "../overlays";
 
 const S = ({ children }: { children: ReactNode }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -38,10 +43,98 @@ export const align = (e: Editor, a: "left" | "center" | "right", column = false)
   e.chain().focus().setCellAttribute("align", a === "left" ? null : a).run();
 };
 
+const report = (err: string | null) => { if (err) showToast(err); };
+
+/** What this column shows in the total row (turns the total row on). */
+function setTotal(e: Editor, fn: TotalFn | "none") {
+  const t = tableAt(e);
+  if (!t) return;
+  const totals = { ...(t.table.attrs.totals ?? {}), [t.col]: fn };
+  e.view.dispatch(e.state.tr.setNodeMarkup(t.pos, undefined, { ...t.table.attrs, totals }));
+}
+
+export function rowMenu(e: Editor): MenuItem[] {
+  const t = tableAt(e);
+  const first = t && hasHeaderRow(t.table) ? 1 : 0;
+  return [
+    { label: "Insert row above", onSelect: () => e.chain().focus().addRowBefore().run() },
+    { label: "Insert row below", onSelect: () => e.chain().focus().addRowAfter().run() },
+    { label: "Move row up", separatorBefore: true, disabled: !t || t.row <= first, onSelect: () => report(moveRow(e, -1)) },
+    { label: "Move row down", disabled: !t || t.row < first || t.row >= t.map.height - 1, onSelect: () => report(moveRow(e, 1)) },
+    { label: "Duplicate row", onSelect: () => report(duplicateRow(e)) },
+    { label: "Text at the top", separatorBefore: true, onSelect: () => e.chain().focus().setCellAttribute("valign", null).run() },
+    { label: "Text in the middle", onSelect: () => e.chain().focus().setCellAttribute("valign", "middle").run() },
+    { label: "Text at the bottom", onSelect: () => e.chain().focus().setCellAttribute("valign", "bottom").run() },
+    { label: "Delete row", danger: true, separatorBefore: true, onSelect: () => e.chain().focus().deleteRow().run() }
+  ];
+}
+
+/** Things to put in a cell: a status tag, a checkbox, a date. */
+export function cellMenu(e: Editor): MenuItem[] {
+  const t = tableAt(e);
+  const tags = t ? tagsOf(t.table) : [];
+  return [
+    { label: "Status tag", onSelect: () => {}, sub: [
+      ...tags.map((g) => ({ label: g.label, onSelect: () => setCellTag(e, g) })),
+      { label: "Clear the cell", separatorBefore: true, onSelect: () => setCellTag(e, null) },
+      { label: "Edit status tags…", onSelect: () => editTags(e) }
+    ] },
+    { label: "Checkbox", onSelect: () => e.chain().focus().toggleTaskList().run() },
+    { label: "Date…", onSelect: () => insertDate(e) }
+  ];
+}
+
+/** Edit this table's status tags: names and colors. */
+function TagEditor({ editor, close }: { editor: Editor; close: () => void }) {
+  const t = tableAt(editor);
+  const [tags, setTags] = useState<Tag[]>(t ? tagsOf(t.table) : []);
+  const colors = pickerPresets();
+  const save = () => {
+    const now = tableAt(editor);
+    if (now) editor.view.dispatch(editor.state.tr.setNodeMarkup(now.pos, undefined, { ...now.table.attrs, tags: tags.filter((g) => g.label.trim()) }));
+    close();
+  };
+  return (
+    <div className="tag-editor">
+      <h3>Status tags</h3>
+      <p className="muted small">The tags you can put in this table's cells. Tags already in cells keep their look.</p>
+      {tags.map((g, i) => (
+        <div key={i} className="tag-row">
+          <span className="tag" style={{ background: g.color }}>{g.label || "Tag"}</span>
+          <input value={g.label} aria-label={`Tag ${i + 1} name`} onChange={(ev) => setTags(tags.map((x, j) => (j === i ? { ...x, label: ev.target.value } : x)))} />
+          <div className="tag-colors">
+            {[...new Set(["#E3E6EA", "#DCE7FA", "#FBEFC4", "#DCEAD5", "#F7DCE2", "#E6DEF3", "#FBE2D3", ...colors])].slice(0, 10).map((c) => (
+              <button key={c} aria-label={`Color ${c}`} className={g.color === c ? "on" : ""} style={{ background: c }} onClick={() => setTags(tags.map((x, j) => (j === i ? { ...x, color: c } : x)))} />
+            ))}
+          </div>
+          <button className="ibtn" aria-label={`Remove ${g.label}`} onClick={() => setTags(tags.filter((_, j) => j !== i))}>×</button>
+        </div>
+      ))}
+      <button className="btn wide ghost" onClick={() => setTags([...tags, { label: "", color: "#E6DEF3" }])}>+ Add a tag</button>
+      <div className="row end"><button className="btn" onClick={close}>Cancel</button><button className="btn primary" onClick={save}>Save</button></div>
+    </div>
+  );
+}
+export const editTags = (e: Editor) => openDialog("Status tags", (close) => <TagEditor editor={e} close={close} />);
+
+export async function filterRows(e: Editor) {
+  const cur = tableFilter(e);
+  const r = await ask("Show only rows containing", cur?.q ?? "", "Filter");
+  if (r) setTableFilter(e, r.text);
+  e.commands.focus();
+}
+
 function columnMenu(e: Editor): MenuItem[] {
+  const t = tableAt(e);
+  const totals = (t?.table.attrs.totals ?? {}) as Record<string, string>;
+  const cur = t ? totals[t.col] ?? "none" : "none";
   return [
     { label: "Insert column left", onSelect: () => e.chain().focus().addColumnBefore().run() },
     { label: "Insert column right", onSelect: () => e.chain().focus().addColumnAfter().run() },
+    { label: "Move column left", separatorBefore: true, disabled: !t || t.col === 0, onSelect: () => report(moveColumn(e, -1)) },
+    { label: "Move column right", disabled: !t || t.col >= t.map.width - 1, onSelect: () => report(moveColumn(e, 1)) },
+    { label: "Duplicate column", onSelect: () => report(duplicateColumn(e)) },
+    { label: "Total for this column", onSelect: () => {}, sub: [...TOTALS, { id: "none" as const, label: "Nothing" }].map((o) => ({ label: (cur === o.id ? "✓ " : "    ") + o.label, onSelect: () => setTotal(e, o.id) })) },
     { label: "Sort A to Z (1 to 9)", separatorBefore: true, onSelect: () => sort(e, 1) },
     { label: "Sort Z to A (9 to 1)", onSelect: () => sort(e, -1) },
     { label: "Align column left", separatorBefore: true, onSelect: () => align(e, "left", true) },
@@ -93,6 +186,16 @@ function StyleDialog({ editor, close }: { editor: Editor; close: () => void }) {
       <label className="chk"><input type="checkbox" checked={hasHeaderRow(t.table)} onChange={() => toggle("toggleHeaderRow")} /> Header row</label>
       <label className="chk"><input type="checkbox" checked={hasHeaderColumn(t.table)} onChange={() => toggle("toggleHeaderColumn")} /> Header column (first column bold)</label>
       <label className="chk"><input type="checkbox" checked={a.fit !== false} onChange={() => set({ fit: a.fit === false })} /> Fit table to page width</label>
+      <label className="chk"><input type="checkbox" checked={!!t.table.attrs.sticky} onChange={() => set({ sticky: !t.table.attrs.sticky })} /> Keep the header row in view while scrolling</label>
+      <label className="chk"><input type="checkbox" checked={!!t.table.attrs.numbers} onChange={() => set({ numbers: !t.table.attrs.numbers })} /> Row and column numbers (1, 2, 3 · A, B, C)</label>
+      <label className="chk"><input type="checkbox" checked={!!t.table.attrs.totals} onChange={() => set({ totals: t.table.attrs.totals ? null : { [t.map.width - 1]: "sum" } })} /> Total row at the bottom</label>
+      <div className="lbl-sm">Columns</div>
+      <div className="row wrap-gap">
+        <button className="btn sm" onClick={() => { setColumnWidths(editor, "equal"); rerender(); }}>Make columns equal</button>
+        <button className="btn sm" onClick={() => { setColumnWidths(editor, "fit"); rerender(); }}>Fit columns to text</button>
+        <button className="btn sm" onClick={() => { close(); editTags(editor); }}>Edit status tags…</button>
+        <button className="btn sm" onClick={() => { close(); duplicateTable(editor); }}>Duplicate table</button>
+      </div>
       <div className="row end"><button className="btn primary" onClick={() => { close(); editor.commands.focus(); }}>Done</button></div>
     </div>
   );
@@ -113,6 +216,8 @@ const BAR: Btn[] = [
   { label: "Sort by this column", icon: P("M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"), sep: true,
     run: (e, a) => openMenuAt(a, [{ label: "Sort A to Z (1 to 9)", onSelect: () => sort(e, 1) }, { label: "Sort Z to A (9 to 1)", onSelect: () => sort(e, -1) }]) },
   { label: "Table style and options", icon: P("M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"), run: (e) => openTableStyle(e), sep: true },
+  { label: "Filter rows", icon: P("M3 5h18l-7 8v6l-4-2v-4z"), run: (e) => void filterRows(e), sep: true },
+  { label: "Put in this cell", icon: P("M12 5v14M5 12h14"), run: (e, a) => openMenuAt(a, cellMenu(e)) },
   { label: "Delete table", icon: P("M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"), run: (e) => void deleteTable(e), danger: true }
 ];
 
@@ -121,12 +226,13 @@ export function TableBar({ editor }: { editor: Editor }) {
     editor,
     selector: ({ editor: e }) => {
       const t = e.isFocused || document.activeElement?.closest?.(".table-bar") ? tableAt(e) : null;
-      return t ? { pos: t.pos, col: t.col, table: t.table, cellBg: (e.getAttributes("tableCell").background || e.getAttributes("tableHeader").background) as string | undefined } : null;
+      const f = t ? tableFilter(e) : null;
+      return t ? { pos: t.pos, col: t.col, row: t.row, table: t.table, filter: f ? `${f.q}|${f.shown}|${f.total}` : "", cellBg: (e.getAttributes("tableCell").background || e.getAttributes("tableHeader").background) as string | undefined } : null;
     },
-    equalityFn: (a, b) => (!a && !b) || (!!a && !!b && a.pos === b.pos && a.col === b.col && a.table === b.table && a.cellBg === b.cellBg)
+    equalityFn: (a, b) => (!a && !b) || (!!a && !!b && a.pos === b.pos && a.col === b.col && a.row === b.row && a.table === b.table && a.cellBg === b.cellBg && a.filter === b.filter)
   });
   const ref = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<{ top: number; left: number; width: number; colTop: number; colLeft: number } | null>(null);
+  const [box, setBox] = useState<{ top: number; left: number; width: number; colTop: number; colLeft: number; rowTop: number; bottom: number } | null>(null);
 
   const barRef = useRef<HTMLDivElement>(null);
   const [barH, setBarH] = useState(38);
@@ -134,28 +240,31 @@ export function TableBar({ editor }: { editor: Editor }) {
   useLayoutEffect(() => {
     if (!at) { setBox(null); return; }
     const wrap = editor.view.nodeDOM(at.pos) as HTMLElement | null;
-    // Make room above the table for the bar, so it never covers your text.
-    if (wrap) wrap.style.marginTop = `${barH + 14}px`;
+    // Tables always keep room above them for this bar (see styles), so nothing moves when you click in or out.
     const place = () => {
       const host = ref.current?.offsetParent as HTMLElement | null;
       if (!host || !wrap) return;
       const t = tableAt(editor);
       const h = host.getBoundingClientRect(), w = wrap.getBoundingClientRect();
-      let colTop = w.top - h.top, colLeft = w.left - h.left + 20;
+      let colTop = w.top - h.top, colLeft = w.left - h.left + 20, rowTop = w.top - h.top + 20;
       if (t) {
         const cell = editor.view.nodeDOM(t.pos + 1 + t.map.positionAt(0, t.col, t.table)) as HTMLElement | null;
         if (cell) {
           const c = cell.getBoundingClientRect();
           colTop = c.top - h.top;
           colLeft = (Math.max(c.left, w.left) + Math.min(c.right, w.right)) / 2 - h.left;
+          if (t.table.attrs.numbers) colLeft += 22; // keep the column letter visible
         }
+        const here = editor.view.nodeDOM(t.pos + 1 + t.map.positionAt(t.row, t.col, t.table)) as HTMLElement | null;
+        const row = here?.closest("tr");
+        if (row) { const r = row.getBoundingClientRect(); rowTop = r.top + r.height / 2 - h.top; }
       }
-      setBox({ top: w.top - h.top, left: w.left - h.left, width: w.width, colTop, colLeft });
+      setBox({ top: w.top - h.top, left: w.left - h.left, width: w.width, colTop, colLeft, rowTop, bottom: w.bottom - h.top });
     };
     place();
     wrap?.addEventListener("scroll", place);
     addEventListener("resize", place);
-    return () => { wrap?.removeEventListener("scroll", place); removeEventListener("resize", place); if (wrap) wrap.style.marginTop = ""; };
+    return () => { wrap?.removeEventListener("scroll", place); removeEventListener("resize", place); };
   }, [at, editor, barH]);
 
   // The bar can wrap onto two rows on a phone; keep the room above the table matching its height.
@@ -189,6 +298,12 @@ export function TableBar({ editor }: { editor: Editor }) {
             onClick={(e) => openMenuAt(e.currentTarget, columnMenu(editor))}>
             <S><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></S>
           </button>
+          <button type="button" className="row-menu-btn" aria-label="Row options" title="Row options" onMouseDown={keep}
+            style={{ top: box.rowTop - 14, left: box.left - 22 }}
+            onClick={(e) => openMenuAt(e.currentTarget, rowMenu(editor))}>
+            <S><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></S>
+          </button>
+
         </>
       )}
     </div>

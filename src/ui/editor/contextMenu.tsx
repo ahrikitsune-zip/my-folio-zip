@@ -6,7 +6,8 @@ import { TextSelection } from "@tiptap/pm/state";
 import { CellSelection } from "@tiptap/pm/tables";
 import { ask, openMenu, showToast, type MenuItem } from "../overlays";
 import { applyColor, pickColor } from "./Toolbar";
-import { align, cellColor, deleteTable, openTableStyle, sort } from "./TableBar";
+import { align, cellColor, cellMenu, deleteTable, filterRows, openTableStyle, rowMenu, sort } from "./TableBar";
+import { duplicateColumn, duplicateTable, moveColumn } from "./tables";
 import { tableAt } from "./tables";
 import { pickImages } from "./image";
 
@@ -140,6 +141,15 @@ function items(editor: Editor): MenuItem[] {
     { label: "Align right", onSelect: () => align(e, "right") },
     { label: "Sort A to Z (1 to 9)", separatorBefore: true, onSelect: () => sort(e, 1) },
     { label: "Sort Z to A (9 to 1)", onSelect: () => sort(e, -1) },
+    { label: "Row", separatorBefore: true, onSelect: () => {}, sub: rowMenu(e) },
+    { label: "Column", onSelect: () => {}, sub: [
+      { label: "Move column left", onSelect: () => { const r = moveColumn(e, -1); if (r) showToast(r); } },
+      { label: "Move column right", onSelect: () => { const r = moveColumn(e, 1); if (r) showToast(r); } },
+      { label: "Duplicate column", onSelect: () => { const r = duplicateColumn(e); if (r) showToast(r); } }
+    ] },
+    { label: "Put in this cell", onSelect: () => {}, sub: cellMenu(e) },
+    { label: "Filter rows…", onSelect: () => void filterRows(e) },
+    { label: "Duplicate table", onSelect: () => duplicateTable(e) },
     { label: "Table style and options…", separatorBefore: true, onSelect: () => openTableStyle(e) },
     { label: "Delete row", separatorBefore: true, danger: true, onSelect: () => c().deleteRow().run() },
     { label: "Delete column", danger: true, onSelect: () => c().deleteColumn().run() },

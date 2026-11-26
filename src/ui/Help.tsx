@@ -103,6 +103,11 @@ const TOPICS: Topic[] = [
       { t: "Table style and options: Lines, Striped rows, Soft colored or No lines, a table color, a header row or column, and fit to page width." },
       { t: "Select several cells by dragging across them, then color or align them all at once." },
       { t: "Drag a column's edge to make it wider or narrower." },
+      { t: "The ⋮ beside the current row moves it up or down, duplicates it, sets the text to top, middle or bottom, or deletes it. The column ••• moves, duplicates and totals columns." },
+      { t: "The + on the table bar puts a status tag, a checkbox or a date in a cell. Edit the tags (names and colors) from the same menu." },
+      { t: "Table style and options: keep the header row in view, row and column numbers, a total row (click a total to pick sum, average, count, smallest or largest), equal or fitted column widths, duplicate the table." },
+      { t: "The funnel on the table bar shows only rows containing a word. It's just a view: nothing is deleted, and Show all brings everything back." },
+      { t: "Paste cells copied from Excel or Google Sheets and they become a table. Select cells in Folio and copy, and they paste back into a spreadsheet as cells." },
       { k: "Tab", t: "Next cell. In the last cell it adds a new row" },
       { t: "Deleting a whole table asks first, and Ctrl+Z brings it back." }
     ]
