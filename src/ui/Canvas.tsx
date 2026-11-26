@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { generateHTML } from "@tiptap/core";
 import {
-  children, createItem, docTitle, getItem, pageDoc, restoreItem, saveTileDefaults, setPageDoc, setTodoChecked,
+  children, createItem, docTitle, getItem, pageDoc, restoreItem, saveTileDefaults, setFind, setPageDoc, setTodoChecked,
   sharedState, todos, trashItem, updateItem, useApp, type ItemRow
 } from "../lib/store";
 import type { DocJSON, Item } from "../lib/model";
@@ -14,6 +14,7 @@ import { extensions } from "./editor/extensions";
 import { Toolbar } from "./editor/Toolbar";
 import { onEditorContextMenu } from "./editor/contextMenu";
 import { textOn } from "./editor/tables";
+import { flash } from "./editor/find";
 import { ColorPicker } from "./ColorPicker";
 import { ItemMark, pickIcon } from "./IconPicker";
 import { Caret, Icon } from "./icons";
@@ -327,6 +328,13 @@ export function CanvasView({ page }: { page: ItemRow }) {
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => setTitle(page.title), [page.id, page.title]);
   useEffect(() => setActive(null), [page.id]);
+  // Opened from search: bring the tile into view and flash it.
+  useEffect(() => {
+    const f = app.find;
+    if (!f || getItem(f.target, app)?.parentId !== page.id) return;
+    setFind(null);
+    requestAnimationFrame(() => flash(document.querySelector(`[data-tile="${f.target}"]`)));
+  }, [app.find, page.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;

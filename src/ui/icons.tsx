@@ -24,6 +24,10 @@ export const Icon = {
   trash: () => <I><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></I>,
   book: () => <I><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /></I>,
   tab: () => <I><path d="M3 20V9a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8" /></I>,
+  back: () => <I><path d="m15 18-6-6 6-6" /></I>,
+  forward: () => <I><path d="m9 18 6-6-6-6" /></I>,
+  search: () => <I><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></I>,
+  newPage: () => <I><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M12.5 11v6M9.5 14h6" /></I>,
   home: () => <I><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" /></I>
 };
 

@@ -21,6 +21,11 @@ interface State {
   view: View | null;
   /** Ids of records saved on this device but not yet uploaded. */
   unsynced: string[];
+  /** Back/forward: pages opened this session, and where we are in that list. */
+  history: string[];
+  histIndex: number;
+  /** After opening a search result: what to highlight, and in which page/note/tile. */
+  find: { target: string; q: string } | null;
   pendingVault?: Vault;          // a vault found in Drive, waiting for the passphrase
   newRecovery?: string;          // shown once after setup
   version: number;
@@ -33,6 +38,9 @@ let s: State = {
   sync: { status: "local" },
   view: null,
   unsynced: [],
+  history: [],
+  histIndex: -1,
+  find: null,
   version: 0
 };
 let dek: CryptoKey | null = null;
@@ -438,6 +446,62 @@ export function unsyncedItems(state = s): ItemRow[] {
   return [...seen].map((id) => getItem(id, state)!).filter(Boolean);
 }
 
+/** Back (-1) or forward (+1) through the pages opened this session; skips ones deleted since. */
+export function goHistory(step: -1 | 1) {
+  let i = s.histIndex + step;
+  while (i >= 0 && i < s.history.length && !isAlive(s.history[i])) i += step;
+  if (i < 0 || i >= s.history.length) return;
+  set({ histIndex: i });
+  openPage(s.history[i], true, true);
+}
+export const canGo = (step: -1 | 1, state = s) => {
+  for (let i = state.histIndex + step; i >= 0 && i < state.history.length; i += step) if (isAlive(state.history[i], state)) return true;
+  return false;
+};
+
+/* ---------------- search ---------------- */
+
+export interface Hit { item: ItemRow; open: string; title: string; snippet: [string, string, string] | null; score: number }
+/** Fold case and accents so "cafe" finds "Café". */
+const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Search titles and text of pages, sticky notes and canvas tiles, and names of notebooks and sections.
+ *  Every word typed must appear; title matches rank first, then the most recently edited. */
+export function search(query: string, state = s): Hit[] {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const out: Hit[] = [];
+  for (const it of items(state)) {
+    if (it.purged || !isAlive(it.id, state)) continue;
+    const isText = it.kind === "page" || it.kind === "note" || it.kind === "tile";
+    const body = isText ? pageText2(it.id, state) : "";
+    const title = it.kind === "note" ? "" : it.title;
+    const ft = fold(title), fb = fold(body);
+    if (!words.every((w) => ft.includes(w) || fb.includes(w))) continue;
+    let score = words.filter((w) => ft.includes(w)).length * 10 + (ft.startsWith(words[0]) ? 5 : 0);
+    if (it.kind === "notebook" || it.kind === "section") score += 3;
+    let snippet: Hit["snippet"] = null;
+    const at = words.map((w) => fb.indexOf(w)).filter((i) => i >= 0).sort((a, b) => a - b)[0];
+    if (at !== undefined) {
+      const w = words.find((x) => fb.indexOf(x) === at)!;
+      const from = Math.max(0, at - 50), to = Math.min(body.length, at + w.length + 70);
+      snippet = [(from > 0 ? "…" : "") + body.slice(from, at), body.slice(at, at + w.length), body.slice(at + w.length, to) + (to < body.length ? "…" : "")];
+    }
+    const open = it.kind === "note" || it.kind === "tile" ? it.parentId! : it.id;
+    const shown = it.kind === "note" ? (docTitle(it.id, state).slice(0, 60) || "Untitled note") : it.title || (it.kind === "tile" ? docTitle(it.id, state).slice(0, 60) || "Untitled tile" : "Untitled");
+    out.push({ item: it, open, title: shown, snippet, score: score + editedAt(it.id, state) / 1e13 });
+  }
+  return out.sort((a, b) => b.score - a.score).slice(0, 60);
+}
+/** All the text of a page, note or tile on one line (for search). */
+function pageText2(id: string, state = s) {
+  const parts: string[] = [];
+  const walk = (n: DocJSON) => { if (n.text) parts.push(n.text); n.content?.forEach((c) => { walk(c); if (c.type !== "text" && c.type !== "hardBreak") parts.push(" "); }); };
+  walk(pageDoc(id, state));
+  return parts.join("").replace(/\s+/g, " ").trim();
+}
+export const setFind = (find: State["find"]) => set({ find });
+
 export function openView(view: View | null) {
   set({ view });
 }
@@ -472,11 +536,16 @@ async function seedFirstNotebook() {
 
 /* ---------------- navigation ---------------- */
 
-export function openPage(pageId: string, byUser = true) {
+export function openPage(pageId: string, byUser = true, fromHistory = false) {
   const page = getItem(pageId);
   if (!page || page.kind !== "page") return;
   const sec = sectionOf(page);
-  set({ nav: { pageId, sectionId: sec?.id ?? null, notebookId: sec?.parentId ?? null }, view: null });
+  let { history, histIndex } = s;
+  if (!fromHistory && history[histIndex] !== pageId) {
+    history = [...history.slice(0, histIndex + 1), pageId].slice(-100);
+    histIndex = history.length - 1;
+  }
+  set({ nav: { pageId, sectionId: sec?.id ?? null, notebookId: sec?.parentId ?? null }, view: null, history, histIndex });
   if (byUser) {
     navigatedSinceLaunch = true;
     const st = sharedState();

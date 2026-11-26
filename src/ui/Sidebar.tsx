@@ -1,6 +1,8 @@
 // Left panel: smart views, Pinned, Recent, and the notebook tree (notebooks inside notebooks).
 import { useApp, children, createItem, getItem, isAlive, items, openNotebook, openPage, openView, path, reconnect, sharedState, trashItem, restoreItem, updateItem, todos, trashed, unsyncedItems, docTitle, TRASH_DAYS, type ItemRow, type View } from "../lib/store";
 import { VIEWS } from "./Views";
+import { BoardIcon } from "./Board";
+import { CanvasIcon } from "./Canvas";
 import { NOTEBOOK_COLORS } from "../lib/model";
 import { sectionPresets } from "../lib/themes";
 import { getPrefs, setPrefs, usePrefs, type PanelMode } from "../lib/prefs";
@@ -150,6 +152,7 @@ export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onN
         <PanelButtons side="left" mode={mode} />
       </div>
       <div className="side-sync"><SyncChip /></div>
+      <button className="side-search" onClick={() => { onNavigate(); dispatchEvent(new Event("folio:search")); }}>{Icon.search()}<span>Search everything</span></button>
       <div className="side-scroll">
         <SmartViews onNavigate={onNavigate} />
         {pinnedItems.length > 0 && (
@@ -173,7 +176,7 @@ export function Sidebar({ mode, onNavigate, onSettings }: { mode: PanelMode; onN
               return (
                 <div key={r.pageId} className={`row-item${app.nav.pageId === r.pageId ? " on" : ""}`}>
                   <button className="lbl" onClick={() => go(() => openPage(r.pageId))}>
-                    <ItemMark item={p} fallback={<span className="pg-ic">{Icon.page()}</span>} /><span className="txt">{p.title || "Untitled page"}</span>
+                    <ItemMark item={p} fallback={<span className="pg-ic">{p.layout === "board" ? <BoardIcon /> : p.layout === "canvas" ? <CanvasIcon /> : Icon.page()}</span>} /><span className="txt">{p.title || "Untitled page"}</span>
                   </button>
                 </div>
               );

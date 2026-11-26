@@ -6,13 +6,14 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { generateHTML } from "@tiptap/core";
 import {
   children, createItem, docTitle, editedAt, getItem, isAlive, items, openPage, pageDoc, sectionOf, setPageDoc,
-  setTodoChecked, sharedState, trashItem, restoreItem, updateItem, useApp, type ItemRow
+  setFind, setTodoChecked, sharedState, trashItem, restoreItem, updateItem, useApp, type ItemRow
 } from "../lib/store";
 import type { DocJSON } from "../lib/model";
 import { extensions } from "./editor/extensions";
 import { Toolbar } from "./editor/Toolbar";
 import { onEditorContextMenu } from "./editor/contextMenu";
 import { textOn } from "./editor/tables";
+import { flash } from "./editor/find";
 import { ColorPicker } from "./ColorPicker";
 import { Icon } from "./icons";
 import { Sortable, SortableList } from "./sortable";
@@ -217,7 +218,7 @@ function Note({ n, cols, colW, active, draggable, onActivate, onEditor }: {
         <div ref={ref} className={`note-cell${dragging ? " dragging" : ""}`}
           style={{ ...style, gridColumn: `span ${w}`, gridRow: `span ${span}` }}
           {...(draggable && !active ? dragProps : {})}>
-          <div ref={card} className={`note${active ? " active" : ""}${n.pinned ? " pinned" : ""}${preview ? " resizing" : ""}`}
+          <div ref={card} data-note={n.id} className={`note${active ? " active" : ""}${n.pinned ? " pinned" : ""}${preview ? " resizing" : ""}`}
             style={{ background: bg, color: fg, minHeight: h ?? undefined, "--page-fg": fg, colorScheme: fg === "#FFFFFF" ? "dark" : "light" } as React.CSSProperties}
             onContextMenu={(e) => { if (!active) { e.preventDefault(); openMenu(e, noteMenu(n), swatchHeader(n)); } }}>
             {n.pinned && <span className="note-pin" aria-label="Pinned">{Icon.pin(true)}</span>}
@@ -258,6 +259,13 @@ export function BoardView({ page }: { page: ItemRow }) {
   const [title, setTitle] = useState(page.title);
   useEffect(() => setTitle(page.title), [page.id, page.title]);
   useEffect(() => { setActive(null); setQ(""); setOnlyColor(null); }, [page.id]);
+  // Opened from search: bring the note into view and flash it.
+  useEffect(() => {
+    const f = app.find;
+    if (!f || getItem(f.target, app)?.parentId !== page.id) return;
+    setFind(null);
+    requestAnimationFrame(() => flash(document.querySelector(`[data-note="${f.target}"]`)));
+  }, [app.find, page.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => {
     const el = wrap.current;

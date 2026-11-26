@@ -1,6 +1,6 @@
 // The main layout: sidebar · breadcrumb + section tabs + page · pages panel.
 import { useEffect, useState } from "react";
-import { useApp, children, getItem, openSection, path, updateItem, type ItemRow } from "../lib/store";
+import { getState, useApp, canGo, children, getItem, goHistory, openSection, path, updateItem, type ItemRow } from "../lib/store";
 import { sectionPalette, solid } from "../lib/themes";
 import { setPrefs, usePrefs, getPrefs, type PanelMode } from "../lib/prefs";
 import { Sidebar, deleteItem, newSection, notebookMenu } from "./Sidebar";
@@ -9,6 +9,8 @@ import { PageView } from "./PageView";
 import { Settings } from "./Settings";
 import { Help } from "./Help";
 import { VIEWS, ViewScreen } from "./Views";
+import { SearchDialog } from "./Search";
+import { newPage } from "./Pages";
 import { Icon } from "./icons";
 import { ItemMark, pickIcon } from "./IconPicker";
 import { Sortable, SortableList, moveBy } from "./sortable";
@@ -78,6 +80,12 @@ function Strip({ side, mode, onPeek }: { side: "left" | "right"; mode: PanelMode
   );
 }
 
+/** New flowing page in the section you're in (Ctrl+Alt+N). */
+function addNewPage() {
+  const sec = getItem(getState().nav.sectionId);
+  if (sec) void newPage(sec.id);
+}
+
 export function Shell() {
   const app = useApp();
   const prefs = usePrefs();
@@ -86,11 +94,26 @@ export function Shell() {
   const [drawer, setDrawer] = useState<null | "left" | "right">(null);
   const [settings, setSettings] = useState(false);
   const [help, setHelp] = useState(false);
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    const open = () => setSearching(true);
+    addEventListener("folio:search", open);
+    return () => removeEventListener("folio:search", open);
+  }, []);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
+      // Alt+← / Alt+→: back and forward through the pages you opened.
+      if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        const t = e.target as HTMLElement;
+        // Leave word-jumping alone in text fields (and in the page on a Mac, where Option+← moves by word).
+        if (t.closest?.("input, textarea") || (/Mac|iPhone|iPad/.test(navigator.platform) && t.isContentEditable)) return;
+        e.preventDefault(); goHistory(e.key === "ArrowLeft" ? -1 : 1); return;
+      }
       if (!(e.ctrlKey || e.metaKey)) return;
       if (e.key === "/") { e.preventDefault(); setHelp((h) => !h); return; }
+      if (e.key.toLowerCase() === "k" && !e.altKey) { e.preventDefault(); setSearching((v) => !v); return; }
+      if (e.altKey && (e.key.toLowerCase() === "n" || e.code === "KeyN")) { e.preventDefault(); addNewPage(); return; }
       if (e.key === "\\" || e.key === "]") {
         e.preventDefault();
         const side = e.key === "\\" ? "left" : "right";
@@ -116,6 +139,8 @@ export function Shell() {
       <main className="main">
         <header className="topbar">
           {narrow && <button className="ibtn big" aria-label="Open notebooks" onClick={() => setDrawer("left")}>{Icon.menu()}</button>}
+          <button className={`ibtn nav-btn${narrow ? " big" : ""}`} aria-label="Back" title="Back (Alt+←)" disabled={!canGo(-1, app)} onClick={() => goHistory(-1)}>{Icon.back()}</button>
+          {!narrow && <button className="ibtn nav-btn" aria-label="Forward" title="Forward (Alt+→)" disabled={!canGo(1, app)} onClick={() => goHistory(1)}>{Icon.forward()}</button>}
           <nav className="crumbs" aria-label="Where you are">
             {app.view ? <span className="cur">{VIEWS.find((v) => v.id === app.view)!.label}</span> : nbPath.map((p, i) => (
               <span key={p.id} className={i === nbPath.length - 1 ? "cur" : ""}>
@@ -127,6 +152,10 @@ export function Shell() {
             ))}
           </nav>
           <span className="sp" />
+          {narrow
+            ? <button className="ibtn big" aria-label="Search everything" onClick={() => setSearching(true)}>{Icon.search()}</button>
+            : <button className="search-btn" aria-label="Search everything" onClick={() => setSearching(true)}>{Icon.search()}<span>Search</span><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd></button>}
+          {!narrow && app.nav.sectionId && <button className="ibtn" aria-label="New page" title="New page (Ctrl+Alt+N)" onClick={addNewPage}>{Icon.newPage()}</button>}
           {!app.view && page && (
             <button className={`ibtn star-btn${page.favorite ? " on" : ""}${narrow ? " big" : ""}`} aria-pressed={!!page.favorite}
               aria-label={page.favorite ? "Remove from favorites" : "Add to favorites"} title={page.favorite ? "Remove from favorites" : "Add to favorites"}
@@ -171,6 +200,7 @@ export function Shell() {
 
       {settings && <Settings onClose={() => setSettings(false)} />}
       {help && <Help onClose={() => setHelp(false)} />}
+      {searching && <SearchDialog onClose={() => setSearching(false)} />}
     </div>
   );
 }

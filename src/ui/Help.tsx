@@ -21,7 +21,9 @@ const TOPICS: Topic[] = [
       { t: "Folio opens on the last page you had open, on any of your devices." },
       { t: "Pinned and Recent at the top of the left panel take you back to pages quickly." },
       { t: "Views at the top of the left panel gather pages from every notebook: All pages, To-do, Favorites, Not synced and Trash." },
-      { t: "Everything saves as you type. There is no Save button." }
+      { t: "Everything saves as you type. There is no Save button." },
+      { t: "Search (top bar, or Ctrl+K) looks through every title and all the text in pages, sticky notes and canvas tiles. Accents don't matter: cafe finds café." },
+      { t: "The arrows at the top left go back and forward through the pages you opened." }
     ]
   },
   {
@@ -48,6 +50,8 @@ const TOPICS: Topic[] = [
       { k: "Ctrl Z", t: "Undo" }, { k: "Ctrl Y  or  Ctrl Shift Z", t: "Redo" },
       { k: "Ctrl C / X / V", t: "Copy, cut, paste" }, { k: "Ctrl A", t: "Select the whole page" },
       { k: "Enter in the title", t: "Jump into the page" },
+      { k: "Ctrl K", t: "Search everything" }, { k: "Ctrl Alt N", t: "New page in this section" },
+      { k: "Alt ←  or  Alt →", t: "Back or forward through the pages you opened" },
       { k: "Ctrl \\", t: "Show or hide notebooks" }, { k: "Ctrl ]", t: "Show or hide pages" },
       { k: "Ctrl /", t: "Open this help" }, { k: "Esc", t: "Close menus and dialogs" }
     ]

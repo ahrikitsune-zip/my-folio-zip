@@ -4,7 +4,8 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { EditorState } from "@tiptap/pm/state";
 import { TableBar } from "./editor/TableBar";
 import { onEditorContextMenu } from "./editor/contextMenu";
-import { useApp, getItem, pageDoc, setPageDoc, updateItem } from "../lib/store";
+import { useApp, getItem, pageDoc, setFind, setPageDoc, updateItem } from "../lib/store";
+import { findRange } from "./editor/find";
 import type { DocJSON } from "../lib/model";
 import { usePrefs } from "../lib/prefs";
 import { extensions } from "./editor/extensions";
@@ -97,6 +98,15 @@ export function PageView() {
     lastSaved.current = remoteDoc;
     loadDoc(editor, remoteDoc);
   }, [pageId, editor]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Opened from search: select the first match and scroll to it.
+  useEffect(() => {
+    const f = app.find;
+    if (!editor || !f || f.target !== pageId) return;
+    setFind(null);
+    const r = findRange(editor, f.q);
+    if (r) requestAnimationFrame(() => editor.chain().focus().setTextSelection(r).scrollIntoView().run());
+  }, [app.find, pageId, editor]);
 
   // Changes from another device: apply them unless you're typing in that field right now.
   useEffect(() => { if (!editingTitle.current) setTitle(remoteTitle); }, [remoteTitle]);
