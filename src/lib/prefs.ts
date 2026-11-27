@@ -25,6 +25,9 @@ export interface Prefs {
   hideInk?: boolean;
   /** Extras turned on (Tasks, Calendar, Pomodoro, Scratchpad, World clock, Summary). */
   extras?: string[];
+  /** Widths of the pinned side panels, in pixels (drag their edges to change). */
+  leftW?: number;
+  rightW?: number;
 }
 const DEFAULTS: Prefs = { left: "pinned", right: "pinned", theme: "system", themeId: "sea-peony-rosewood", darkPage: false, pageWidth: "wide", collapsed: [] };
 

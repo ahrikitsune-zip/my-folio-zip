@@ -97,6 +97,44 @@ function addNewPage() {
   if (sec) void newPage(sec.id);
 }
 
+const STD = { left: 260, right: 250 };
+const LIMIT = { left: [200, 480], right: [200, 440] } as const;
+const MAIN_MIN = 420;
+
+/** The grab edge of a pinned side panel. Drag it, use ←/→ when it has focus, or double-click for the standard width. */
+function Resizer({ side, width, offset }: { side: "left" | "right"; width: number; offset: number }) {
+  const [on, setOn] = useState(false);
+  const key = side === "left" ? "leftW" : "rightW";
+  const clamp = (w: number) => {
+    const other = side === "left" ? (getPrefs().right === "pinned" ? getPrefs().rightW ?? STD.right : 48) : (getPrefs().left === "pinned" ? getPrefs().leftW ?? STD.left : 52);
+    const room = innerWidth - other - offset - MAIN_MIN;
+    return Math.round(Math.max(LIMIT[side][0], Math.min(LIMIT[side][1], room, w)));
+  };
+  const down = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const x0 = e.clientX, w0 = width;
+    setOn(true);
+    document.body.classList.add("resizing");
+    const mv = (ev: PointerEvent) => setPrefs({ [key]: clamp(w0 + (side === "left" ? ev.clientX - x0 : x0 - ev.clientX)) });
+    const up = () => { setOn(false); document.body.classList.remove("resizing"); removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+  };
+  const label = side === "left" ? "Resize the notebooks panel" : "Resize the pages panel";
+  return (
+    <div className={`resizer${on ? " on" : ""}`} role="separator" aria-orientation="vertical" aria-label={label} title={`${label} (double-click for the standard width)`}
+      aria-valuenow={width} aria-valuemin={LIMIT[side][0]} aria-valuemax={LIMIT[side][1]} tabIndex={0}
+      style={side === "left" ? { left: width - 5 } : { right: width + offset - 4 }}
+      onPointerDown={down} onDoubleClick={() => setPrefs({ [key]: undefined })}
+      onKeyDown={(e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        e.preventDefault();
+        const step = (e.shiftKey ? 40 : 10) * (e.key === "ArrowRight" ? 1 : -1) * (side === "left" ? 1 : -1);
+        setPrefs({ [key]: clamp(width + step) });
+      }} />
+  );
+}
+
 export function Shell() {
   const app = useApp();
   const prefs = usePrefs();
@@ -152,9 +190,14 @@ export function Shell() {
   const decor = pageDecor(page);
   const left = narrow ? "hidden" : prefs.left;
   const right = narrow ? "hidden" : prefs.right;
+  const extrasPad = !narrow && !focus && prefs.extras?.length ? 46 : 0;
+  const lw = prefs.leftW ?? STD.left, rw = prefs.rightW ?? STD.right;
 
   return (
-    <div className={`shell${focus ? " focus" : ""}${!narrow && !focus && prefs.extras?.length ? " has-extras" : ""}`} data-left={focus ? "hidden" : left} data-right={focus ? "hidden" : right}>
+    <div className={`shell${focus ? " focus" : ""}${extrasPad ? " has-extras" : ""}`} data-left={focus ? "hidden" : left} data-right={focus ? "hidden" : right}
+      style={{ "--lw": `${lw}px`, "--rw": `${rw}px` } as React.CSSProperties}>
+      {!narrow && !focus && left === "pinned" && <Resizer side="left" width={lw} offset={extrasPad} />}
+      {!narrow && !focus && right === "pinned" && <Resizer side="right" width={rw} offset={extrasPad} />}
       {!narrow && (left === "pinned" ? <Sidebar mode="pinned" onNavigate={() => {}} onSettings={() => setSettings(true)} /> : <Strip side="left" mode={left} onPeek={() => setPeek("left")} />)}
 
       <main className="main">

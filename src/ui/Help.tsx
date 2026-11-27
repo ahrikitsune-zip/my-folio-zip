@@ -176,7 +176,8 @@ const TOPICS: Topic[] = [
       { t: "Also in that menu: page info (words, reading time, to-dos), focus mode (Ctrl+Shift+F, Esc to leave), open in a new window, and print or save as PDF." },
       { t: "The note page stays white in dark mode. Turn on Dark note page to darken it too." },
       { t: "Page width: Comfortable, Wide or Full." },
-      { t: "Pin, unpin or hide each side panel with the buttons at its top. Unpinned panels slide out when you point at the edge." }
+      { t: "Pin, unpin or hide each side panel with the buttons at its top. Unpinned panels slide out when you point at the edge." },
+      { t: "Drag the inner edge of a pinned side panel to make it wider or narrower. Double-click the edge to go back to the standard width." }
     ]
   },
   {

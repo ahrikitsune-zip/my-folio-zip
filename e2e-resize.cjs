@@ -1,0 +1,65 @@
+// Resizing the side panels: drag, keyboard, limits, double-click reset, remembered after reload.
+const { chromium, devices } = require("playwright");
+const OUT = process.env.OUT || require("os").tmpdir();
+const log = (...a) => console.log("•", ...a);
+const must = (ok, msg) => { if (!ok) throw new Error(msg); };
+const setup = async (p) => {
+  await p.goto("http://localhost:4173/");
+  await p.getByRole("button", { name: "Use on this device only for now" }).click();
+  await p.getByRole("textbox", { name: "Passphrase" }).fill("blue kettle sings");
+  await p.getByLabel("Type it again").fill("blue kettle sings");
+  await p.getByRole("button", { name: "Create" }).click();
+  await p.getByLabel("I saved it somewhere safe").check({ timeout: 20000 });
+  await p.getByRole("button", { name: "Open Folio" }).click();
+  await p.locator(".page-body").waitFor();
+};
+(async () => {
+  const b = await chromium.launch();
+  const errs = [];
+  const ctx = await b.newContext({ viewport: { width: 1360, height: 860 } });
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errs.push(e.message));
+  await setup(p);
+  const L = p.getByRole("separator", { name: "Resize the notebooks panel" });
+  const R = p.getByRole("separator", { name: "Resize the pages panel" });
+  const sideW = () => p.locator(".shell > .side").evaluate((e) => Math.round(e.getBoundingClientRect().width));
+  const pagesW = () => p.locator(".shell > .pages").evaluate((e) => Math.round(e.getBoundingClientRect().width));
+  log("start widths:", await sideW(), await pagesW());
+  must(await sideW() === 260 && await pagesW() === 250, "standard widths wrong");
+  const drag = async (loc, dx) => { const bb = await loc.boundingBox(); const x = bb.x + bb.width / 2, y = bb.y + 300; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y, { steps: 4 }); await p.mouse.move(x + dx, y, { steps: 4 }); await p.mouse.up(); };
+  await drag(L, 80);
+  log("left after dragging 80px right:", await sideW());
+  must(await sideW() === 340, "left drag failed");
+  await drag(R, -60);
+  log("right after dragging 60px left:", await pagesW());
+  must(await pagesW() === 310, "right drag failed");
+  await drag(L, 1000);
+  log("left can't go past its limit:", await sideW());
+  must(await sideW() === 480, "left max wrong");
+  await drag(L, -1000);
+  log("left min:", await sideW());
+  must(await sideW() === 200, "left min wrong");
+  await L.focus(); await p.keyboard.press("ArrowRight"); await p.keyboard.press("Shift+ArrowRight");
+  log("keyboard +10 +40:", await sideW());
+  must(await sideW() === 250, "keyboard resize failed");
+  await p.screenshot({ path: OUT + "/resize.png" });
+  await p.reload();
+  await p.locator(".page-body").waitFor();
+  log("kept after reload:", await sideW(), await pagesW());
+  must(await sideW() === 250 && await pagesW() === 310, "widths not remembered");
+  await R.dblclick();
+  log("double-click resets the pages panel:", await pagesW());
+  must(await pagesW() === 250, "reset failed");
+  // Hidden panels: no handle.
+  await p.keyboard.press("Control+\\");
+  log("handle gone when the panel is hidden:", await L.count() === 0);
+  must(await L.count() === 0, "handle on hidden panel");
+  // Phone: no handles.
+  const ph = await (await b.newContext({ ...devices["Pixel 7"] })).newPage();
+  await setup(ph);
+  log("no handles on a phone:", await ph.locator(".resizer").count() === 0);
+  must(await ph.locator(".resizer").count() === 0, "handles on phone");
+  await b.close();
+  if (errs.length) throw new Error("page errors: " + errs.join(" | "));
+  console.log("✓ resize ok");
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -54,6 +54,7 @@ const must = (ok, msg) => { if (!ok) throw new Error(msg); };
   await p.getByRole("menuitem", { name: /Center/ }).click();
   log("aligned:", await p.locator(".page-body p").last().evaluate((el) => getComputedStyle(el).textAlign));
   await p.keyboard.type(" E=mc");
+  await p.waitForTimeout(200);
   await p.keyboard.press("Control+.");
   await p.keyboard.type("2");
   log("superscript:", await p.locator(".page-body sup").innerText());
