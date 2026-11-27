@@ -1,4 +1,4 @@
-// Tables with Folio's extras: a table style and color, fit-to-width, and per-cell color and alignment.
+// Tables with My Folio's extras: a table style and color, fit-to-width, and per-cell color and alignment.
 // Plus sorting rows by a column.
 import { Table, TableCell, TableHeader, TableRow, TableView } from "@tiptap/extension-table";
 import type { Node as PMNode } from "@tiptap/pm/model";

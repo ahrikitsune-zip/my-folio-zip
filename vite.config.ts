@@ -9,8 +9,8 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon.svg"],
       manifest: {
-        name: "Folio",
-        short_name: "Folio",
+        name: "My Folio",
+        short_name: "My Folio",
         description: "Notebooks, sections and pages, synced and encrypted.",
         theme_color: "#B4637A",
         background_color: "#FAF4ED",

@@ -16,7 +16,7 @@ const must = (ok, msg) => { if (!ok) throw new Error(msg); };
   await p.getByLabel("Type it again").fill("blue kettle sings");
   await p.getByRole("button", { name: "Create" }).click();
   await p.getByLabel("I saved it somewhere safe").check({ timeout: 20000 });
-  await p.getByRole("button", { name: "Open Folio" }).click();
+  await p.getByRole("button", { name: "Open My Folio" }).click();
   await p.locator(".page-body").waitFor();
   const wrap = p.locator(".page-wrap");
 
@@ -74,7 +74,7 @@ const must = (ok, msg) => { if (!ok) throw new Error(msg); };
 
   // Click the page link → goes to that page
   await p.locator('.page-body a[href^="#p="]').click();
-  await p.waitForFunction(() => document.querySelector(".page-title")?.value === "Welcome to Folio");
+  await p.waitForFunction(() => document.querySelector(".page-title")?.value === "Welcome to My Folio");
   log("link opened:", await p.locator(".page-title").inputValue());
   await p.getByRole("button", { name: "Back" }).click();
 

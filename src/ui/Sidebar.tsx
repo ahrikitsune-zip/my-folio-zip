@@ -152,7 +152,7 @@ export function Sidebar({ mode, onNavigate, onSettings, onHelp }: { mode: PanelM
     <nav className={`side panel-${mode}`} aria-label="Notebooks">
       <div className="side-head">
         <Logo />
-        <b>Folio</b>
+        <b>My Folio</b>
         <span className="sp" />
         <PanelButtons side="left" mode={mode} />
       </div>

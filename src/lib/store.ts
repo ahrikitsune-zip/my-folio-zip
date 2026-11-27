@@ -125,7 +125,7 @@ export async function lockNow() {
 
 /* ---------------- Google Drive ---------------- */
 
-/** Called from a button: signs in, finds the Folio folder, and links this device to it. */
+/** Called from a button: signs in, finds the My Folio folder, and links this device to it. */
 export async function connectDrive() {
   const prev = await local.getDrive();
   await signInGoogle(prev.email);
@@ -245,7 +245,7 @@ async function reload(ids: string[]) {
 
 /* ---------------- writing ---------------- */
 
-/* Several Folio windows on one device: tell the others what changed so they show it straight away. */
+/* Several My Folio windows on one device: tell the others what changed so they show it straight away. */
 const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("folio") : null;
 if (channel) channel.onmessage = (e) => { if (s.phase === "ready" && Array.isArray(e.data?.ids)) void reload(e.data.ids); };
 
@@ -776,7 +776,7 @@ async function seedFirstNotebook() {
   const recs: [string, RecordData][] = [
     [nb, { type: "item", item: { kind: "notebook", parentId: null, title: "My notebook", color: "#B4637A", order: 1, createdAt: now } }],
     [sec, { type: "item", item: { kind: "section", parentId: nb, title: "Notes", color: "0", order: 1, createdAt: now } }],
-    [pg, { type: "item", item: { kind: "page", parentId: sec, title: "Welcome to Folio", layout: "flowing", order: 1, createdAt: now } }],
+    [pg, { type: "item", item: { kind: "page", parentId: sec, title: "Welcome to My Folio", layout: "flowing", order: 1, createdAt: now } }],
     [contentId(pg), { type: "content", content: { text: "This is your first page. Notebooks are on the left, sections are the colored tabs, and pages are on the right.\n\nPin or hide either side panel with the buttons at its top, or press Ctrl+\\ for the left one and Ctrl+] for the right one." } }],
     [STATE_ID, { type: "state", state: { lastOpened: { pageId: pg, at: now }, recent: [{ pageId: pg, at: now }] } }]
   ];

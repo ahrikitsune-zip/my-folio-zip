@@ -1,4 +1,4 @@
-// Folio's text toolbar (icons only). On flowing pages it sits fixed under the section tabs;
+// My Folio's text toolbar (icons only). On flowing pages it sits fixed under the section tabs;
 // buttons that don't fit move into the "…" menu. On a phone it sits above the keyboard.
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useEditorState, type Editor } from "@tiptap/react";

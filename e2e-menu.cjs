@@ -15,7 +15,7 @@ const must = (ok, msg) => { if (!ok) throw new Error(msg); };
   await p.getByLabel("Type it again").fill("blue kettle sings");
   await p.getByRole("button", { name: "Create" }).click();
   await p.getByLabel("I saved it somewhere safe").check({ timeout: 20000 });
-  await p.getByRole("button", { name: "Open Folio" }).click();
+  await p.getByRole("button", { name: "Open My Folio" }).click();
   await p.getByRole("button", { name: "Add page" }).click();
   await p.waitForFunction(() => document.activeElement?.classList.contains("page-title"));
   await p.keyboard.type("Menu test"); await p.keyboard.press("Enter");
@@ -86,7 +86,7 @@ const must = (ok, msg) => { if (!ok) throw new Error(msg); };
 
   // Shift + right-click leaves the browser's menu alone.
   await para(0).click({ button: "right", modifiers: ["Shift"] });
-  log("shift+right-click opens Folio menu:", await p.locator(".menu").count() > 0);
+  log("shift+right-click opens My Folio menu:", await p.locator(".menu").count() > 0);
   must(await p.locator(".menu").count() === 0, "shift-right-click should not open the menu");
 
   // Dark mode look.
@@ -98,7 +98,7 @@ const must = (ok, msg) => { if (!ok) throw new Error(msg); };
   await dk.getByLabel("Type it again").fill("blue kettle sings");
   await dk.getByRole("button", { name: "Create" }).click();
   await dk.getByLabel("I saved it somewhere safe").check({ timeout: 20000 });
-  await dk.getByRole("button", { name: "Open Folio" }).click();
+  await dk.getByRole("button", { name: "Open My Folio" }).click();
   await dk.locator(".page-body p").first().click({ button: "right", position: { x: 40, y: 8 } });
   await dk.getByRole("menuitem", { name: "Insert" }).hover();
   await dk.screenshot({ path: OUT + "/menu-dark.png" });

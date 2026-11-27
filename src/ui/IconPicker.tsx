@@ -1,4 +1,4 @@
-// Emoji or small picture in place of the color square, for notebooks, sections and pages (as in the old Folio).
+// Emoji or small picture in place of the color square, for notebooks, sections and pages (as in the old My Folio).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "emoji-picker-element";
 import emojiData from "emoji-picker-element-data/en/emojibase/data.json?url";

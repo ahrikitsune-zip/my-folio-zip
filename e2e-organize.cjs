@@ -16,7 +16,7 @@ const must = (ok, msg) => { if (!ok) throw new Error(msg); };
   await p.getByLabel("Type it again").fill("blue kettle sings");
   await p.getByRole("button", { name: "Create" }).click();
   await p.getByLabel("I saved it somewhere safe").check({ timeout: 20000 });
-  await p.getByRole("button", { name: "Open Folio" }).click();
+  await p.getByRole("button", { name: "Open My Folio" }).click();
   await p.locator(".page-body").waitFor();
   const row = (t) => p.locator(".page-row", { hasText: t });
   const more = async (t) => { await p.locator(".pages").getByRole("button", { name: `More for ${t}`, exact: true }).click(); };

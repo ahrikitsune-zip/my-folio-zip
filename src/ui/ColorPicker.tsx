@@ -1,4 +1,4 @@
-// Folio's color picker: shade area, hue bar, hex + RGB fields, presets and saved swatches (synced).
+// My Folio's color picker: shade area, hue bar, hex + RGB fields, presets and saved swatches (synced).
 import { useEffect, useState, type PointerEvent as RPE } from "react";
 import { hexToRgb, hsvToRgb, rgbToHex, rgbToHsv, type HSV } from "../lib/color";
 import { saveSwatches, sharedState, useApp } from "../lib/store";

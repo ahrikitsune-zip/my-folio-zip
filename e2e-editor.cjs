@@ -12,7 +12,7 @@ const log = (...a) => console.log("•", ...a);
   await p.getByLabel("Type it again").fill("blue kettle sings");
   await p.getByRole("button", { name: "Create" }).click();
   await p.getByLabel("I saved it somewhere safe").check({ timeout: 20000 });
-  await p.getByRole("button", { name: "Open Folio" }).click();
+  await p.getByRole("button", { name: "Open My Folio" }).click();
   await p.getByRole("button", { name: "Add page" }).click();
   await p.waitForFunction(() => document.activeElement?.classList.contains("page-title"));
   // An empty page must not scroll.
@@ -110,7 +110,7 @@ const log = (...a) => console.log("•", ...a);
   await q.getByLabel("Type it again").fill("blue kettle sings");
   await q.getByRole("button", { name: "Create" }).click();
   await q.getByLabel("I saved it somewhere safe").check({ timeout: 20000 });
-  await q.getByRole("button", { name: "Open Folio" }).click();
+  await q.getByRole("button", { name: "Open My Folio" }).click();
   await q.locator(".page-body").waitFor();
   const tb = await q.locator(".toolbar").boundingBox(), vp = q.viewportSize();
   log("phone toolbar at bottom:", Math.round(tb.y + tb.height) >= vp.height - 4, "| buttons:", await q.locator(".toolbar > .tb-item").count());

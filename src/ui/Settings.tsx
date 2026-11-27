@@ -95,7 +95,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
         <label className="chk">
           <input type="checkbox" checked={prefs.darkPage} onChange={(e) => setPrefs({ darkPage: e.target.checked })} />
           <b>Dark note page in dark mode</b>
-          <span>Off: the page you write on stays white while the rest of Folio goes dark.</span>
+          <span>Off: the page you write on stays white while the rest of My Folio goes dark.</span>
         </label>
 
         <h4>Writing</h4>
@@ -148,7 +148,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
         )}
 
         <h4>Security</h4>
-        <p className="muted">Lock Folio on this device. You'll need your passphrase or recovery code to open it again.</p>
+        <p className="muted">Lock My Folio on this device. You'll need your passphrase or recovery code to open it again.</p>
         <button className="btn" onClick={() => { onClose(); void lockNow(); }}>{Icon.lock()} Lock now</button>
         </>}
       </div>

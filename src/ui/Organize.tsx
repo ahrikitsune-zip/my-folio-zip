@@ -118,7 +118,7 @@ function History({ id, close }: { id: string; close: () => void }) {
   return (
     <div className="history">
       <h3>Page history</h3>
-      {versions.length === 0 ? <p className="muted">No earlier versions yet. Folio keeps one each time you come back to edit this page after a while (up to 30), and keeps both versions when two devices change it at once.</p> : (
+      {versions.length === 0 ? <p className="muted">No earlier versions yet. My Folio keeps one each time you come back to edit this page after a while (up to 30), and keeps both versions when two devices change it at once.</p> : (
         <div className="hist-body">
           <ul className="hist-list">
             <li className="hist-now"><b>Now</b><span>{textLen(cur).toLocaleString()} characters</span></li>

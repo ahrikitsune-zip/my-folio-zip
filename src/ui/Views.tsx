@@ -165,7 +165,7 @@ function Unsynced() {
   const app = useApp();
   const list = unsyncedItems(app).filter((i) => isAlive(i.id, app) || i.trashedAt);
   const st = app.sync.status;
-  if (st === "local") return <Empty>Folio is on this device only, so nothing is sent anywhere. To sync between devices, connect Google Drive in Settings.</Empty>;
+  if (st === "local") return <Empty>My Folio is on this device only, so nothing is sent anywhere. To sync between devices, connect Google Drive in Settings.</Empty>;
   const why: Record<string, string> = {
     auth: "Google sign-in ran out. Your changes are safe on this device; sign in to send them.",
     offline: "You're offline. Changes are saved on this device and will sync when you're back online.",

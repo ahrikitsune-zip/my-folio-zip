@@ -27,7 +27,7 @@ const ICONS = {
 };
 
 /** Save a picture to the device (from the full-screen viewer or the image bar). */
-export function downloadImage(id: string, name = "Folio picture") {
+export function downloadImage(id: string, name = "My Folio picture") {
   const url = imageUrl(id);
   const info = imageInfo(id);
   if (!url) return;
@@ -135,7 +135,7 @@ function ImageView({ node, updateAttributes, selected, deleteNode, editor, getPo
             {btn("Caption", ICONS.caption, () => setShowCaption((v) => !v), showCaption || !!caption)}
             <span className="img-sep" />
             {btn("Full screen", ICONS.expand, viewAll)}
-            {btn("Save picture", ICONS.save, () => downloadImage(src, caption || "Folio picture"))}
+            {btn("Save picture", ICONS.save, () => downloadImage(src, caption || "My Folio picture"))}
             {btn("Delete picture", ICONS.trash, async () => { if (await confirmBox("Delete this picture?", "It will be removed from the page. You can undo with Ctrl+Z.")) deleteNode(); })}
           </div>
         )}
@@ -265,7 +265,7 @@ export const ImageDrop = Extension.create({
       const note = fs.length > 2 ? showToast(`Adding ${fs.length} pictures…`) : null;
       void note;
       const ids = await storeImages(fs);
-      if (!ids.length) { showToast("That file isn't a picture Folio can read."); return; }
+      if (!ids.length) { showToast("That file isn't a picture My Folio can read."); return; }
       editor.commands.insertImages(ids, at);
     };
     return [new Plugin({

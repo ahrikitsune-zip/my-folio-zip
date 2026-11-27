@@ -19,7 +19,7 @@ function App() {
   useEffect(() => { void init(); }, []);
   return (
     <>
-      {phase === "loading" && <div className="loading" aria-busy="true">Opening Folio…</div>}
+      {phase === "loading" && <div className="loading" aria-busy="true">Opening My Folio…</div>}
       {phase === "welcome" && <Welcome />}
       {phase === "create" && <CreatePassphrase />}
       {phase === "showRecovery" && <ShowRecovery />}

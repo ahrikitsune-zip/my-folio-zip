@@ -1,7 +1,7 @@
 // Google sign-in and the Google Drive side of sync.
 //
 // Uses Google Identity Services in the browser with the narrow "drive.file"
-// scope: Folio can only see files it created itself, inside one "Folio"
+// scope: My Folio can only see files it created itself, inside one "My Folio"
 // folder. Nothing else in your Drive is visible to it.
 import type { Remote, RemoteFile } from "./sync";
 import type { Vault } from "./crypto";
@@ -11,7 +11,7 @@ const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
 const FOLDER_MIME = "application/vnd.google-apps.folder";
 
-/** Folio's OAuth client (from the original Folio's Google Cloud project). Public by design: not a secret. */
+/** My Folio's OAuth client (from the original Folio's Google Cloud project; reused here). Public by design: not a secret. */
 const FOLIO_CLIENT_ID = "519751621764-mpflgofgvnrd0cee1qmb2avdn4gtot7o.apps.googleusercontent.com";
 export const clientId = () =>
   localStorage.getItem("folio.clientId")?.trim() || (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || FOLIO_CLIENT_ID;
@@ -58,7 +58,7 @@ export const signOutGoogle = () => { token = null; sessionStorage.removeItem("fo
 /** Must be called from a click or tap: it may open Google's sign-in popup. */
 export async function signInGoogle(email?: string): Promise<void> {
   const id = clientId();
-  if (!id) throw new Error("Folio needs a Google client ID before it can sign in. Add it in Settings.");
+  if (!id) throw new Error("My Folio needs a Google client ID before it can sign in. Add it in Settings.");
   await loadGis();
   await new Promise<void>((resolve, reject) => {
     const client = window.google!.accounts.oauth2.initTokenClient({
@@ -94,13 +94,13 @@ const q = (s: string) => encodeURIComponent(s);
 
 export async function findOrCreateFolder(): Promise<string> {
   const found = await json<{ files: { id: string }[] }>(
-    `${API}/files?q=${q(`name='Folio' and mimeType='${FOLDER_MIME}' and 'root' in parents and trashed=false`)}&fields=files(id)&spaces=drive`
+    `${API}/files?q=${q(`name='My Folio' and mimeType='${FOLDER_MIME}' and 'root' in parents and trashed=false`)}&fields=files(id)&spaces=drive`
   );
   if (found.files[0]) return found.files[0].id;
   const made = await json<{ id: string }>(`${API}/files?fields=id`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: "Folio", mimeType: FOLDER_MIME, description: "Encrypted notes from the Folio app. The files are unreadable without your passphrase." })
+    body: JSON.stringify({ name: "My Folio", mimeType: FOLDER_MIME, description: "Encrypted notes from the My Folio app. The files are unreadable without your passphrase." })
   });
   return made.id;
 }

@@ -26,19 +26,19 @@ export function Welcome() {
     try { if (id !== clientId()) setClientId(id); await connectDrive(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   return (
-    <Card title="Welcome to Folio">
+    <Card title="Welcome to My Folio">
       <p>Notebooks, sections and pages, locked with your passphrase and synced through your own Google Drive.</p>
       {err && <p className="err" role="alert">{err}</p>}
       {showId && (
         <label className="fld">Google client ID
           <input aria-label="Google client ID" aria-describedby="cid-hint" value={id} onChange={(e) => setId(e.target.value)} placeholder="1234-abc.apps.googleusercontent.com" spellCheck={false} />
-          <span id="cid-hint" className="hint">Needed once so Folio can use Google sign-in. See the setup steps in the plan.</span>
+          <span id="cid-hint" className="hint">Needed once so My Folio can use Google sign-in. See the setup steps in the plan.</span>
         </label>
       )}
       <button className="btn primary wide" onClick={go} disabled={busy || !id.trim()}>{busy ? "Connecting…" : "Sign in with Google"}</button>
       <button className="btn wide" onClick={chooseLocal} disabled={busy}>Use on this device only for now</button>
       {!showId && <button className="linkbtn" onClick={() => setShowId(true)}>Change Google client ID</button>}
-      <p className="foot">Folio only sees the files it creates, in one “Folio” folder. Everything there is encrypted before it leaves this device.</p>
+      <p className="foot">My Folio only sees the files it creates, in one “My Folio” folder. Everything there is encrypted before it leaves this device.</p>
     </Card>
   );
 }
@@ -82,11 +82,11 @@ export function ShowRecovery() {
   const [copied, setCopied] = useState(false);
   return (
     <Card title="Save your recovery code">
-      <p>If you ever forget your passphrase, this code is the only way back in. Keep it somewhere safe, outside Folio.</p>
+      <p>If you ever forget your passphrase, this code is the only way back in. Keep it somewhere safe, outside My Folio.</p>
       <div className="rcode" aria-label="Recovery code">{newRecovery}</div>
       <button className="btn wide" onClick={async () => { try { await navigator.clipboard.writeText(newRecovery ?? ""); setCopied(true); } catch { /* ignore */ } }}>{copied ? "Copied" : "Copy code"}</button>
       <label className="chk"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} /> <b>I saved it somewhere safe</b></label>
-      <button className="btn primary wide" disabled={!saved} onClick={() => void finishRecovery()}>Open Folio</button>
+      <button className="btn primary wide" disabled={!saved} onClick={() => void finishRecovery()}>Open My Folio</button>
     </Card>
   );
 }
@@ -106,8 +106,8 @@ export function Unlock() {
     if (!ok) { setErr(useRecovery ? "That recovery code doesn't match." : "That passphrase doesn't match."); setBusy(false); }
   };
   return (
-    <Card title={fromDrive ? "Your notes are in Drive" : "Folio is locked"}>
-      <p>{fromDrive ? `Found your Folio notes${sync.email ? ` in ${sync.email}` : ""}. Enter your passphrase to open them on this device.` : "Enter your passphrase to open your notes."}</p>
+    <Card title={fromDrive ? "Your notes are in Drive" : "My Folio is locked"}>
+      <p>{fromDrive ? `Found your My Folio notes${sync.email ? ` in ${sync.email}` : ""}. Enter your passphrase to open them on this device.` : "Enter your passphrase to open your notes."}</p>
       {err && <p className="err" role="alert">{err}</p>}
       <form onSubmit={submit}>
         <label className="fld">{useRecovery ? "Recovery code" : "Passphrase"}
@@ -121,7 +121,7 @@ export function Unlock() {
         {useRecovery ? "Use my passphrase instead" : "Forgot it? Use the recovery code"}
       </button>
       {fromDrive && <button className="linkbtn" onClick={startOver}>Back</button>}
-      {getState().phase === "locked" && <p className="foot">Locking happens when you choose Lock, or when “remember” is off and Folio is closed.</p>}
+      {getState().phase === "locked" && <p className="foot">Locking happens when you choose Lock, or when “remember” is off and My Folio is closed.</p>}
     </Card>
   );
 }
@@ -131,7 +131,7 @@ function Remember({ on, set }: { on: boolean; set: (v: boolean) => void }) {
     <label className="chk">
       <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} />
       <b>Remember on this device</b>
-      <span>Turn off on a shared computer: Folio will ask for the passphrase each time.</span>
+      <span>Turn off on a shared computer: My Folio will ask for the passphrase each time.</span>
     </label>
   );
 }

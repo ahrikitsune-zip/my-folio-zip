@@ -10,7 +10,7 @@ const setup = async (p) => {
   await p.getByLabel("Type it again").fill("blue kettle sings");
   await p.getByRole("button", { name: "Create" }).click();
   await p.getByLabel("I saved it somewhere safe").check({ timeout: 20000 });
-  await p.getByRole("button", { name: "Open Folio" }).click();
+  await p.getByRole("button", { name: "Open My Folio" }).click();
   await p.locator(".page-body").waitFor();
 };
 const newBoard = async (p, name) => {
@@ -132,7 +132,7 @@ const addNote = async (p, lines) => {
   log("order before:", before, "after:", (await notes.allInnerTexts()).map((t) => t.split("\n")[0]));
 
   // Survives switching pages
-  await p.locator(".page-row", { hasText: "Welcome to Folio" }).locator(".lbl").click();
+  await p.locator(".page-row", { hasText: "Welcome to My Folio" }).locator(".lbl").click();
   await p.locator(".page-row", { hasText: "Quick notes" }).locator(".lbl").click();
   log("after switching back:", await notes.count(), "notes");
   await p.screenshot({ path: OUT + "/board.png" });

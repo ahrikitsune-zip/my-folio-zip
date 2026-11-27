@@ -1,5 +1,5 @@
 // Help & tips: short topics with a search box. Opened with the "?" button at the top, or Ctrl+/.
-// Only lists things Folio can do today — add tips here as features arrive.
+// Only lists things My Folio can do today — add tips here as features arrive.
 import { useMemo, useState } from "react";
 import { Icon } from "./icons";
 
@@ -18,7 +18,7 @@ const TOPICS: Topic[] = [
       { t: "Notebooks are on the left. A notebook can hold other notebooks, as deep as you like." },
       { t: "Sections are the colored tabs above the page. Each notebook has its own sections." },
       { t: "Pages are on the right. A page can have sub-pages, one level deep." },
-      { t: "Folio opens on the last page you had open, on any of your devices." },
+      { t: "My Folio opens on the last page you had open, on any of your devices." },
       { t: "Pinned and Recent at the top of the left panel take you back to pages quickly." },
       { t: "Views at the top of the left panel gather pages from every notebook: All pages, To-do, Favorites, Not synced and Trash." },
       { t: "Everything saves as you type. There is no Save button." },
@@ -133,7 +133,7 @@ const TOPICS: Topic[] = [
       { t: "The + on the table bar puts a status tag, a checkbox or a date in a cell. Edit the tags (names and colors) from the same menu." },
       { t: "Table style and options: keep the header row in view, row and column numbers, a total row (click a total to pick sum, average, count, smallest or largest), equal or fitted column widths, duplicate the table." },
       { t: "The funnel on the table bar shows only rows containing a word. It's just a view: nothing is deleted, and Show all brings everything back." },
-      { t: "Paste cells copied from Excel or Google Sheets and they become a table. Select cells in Folio and copy, and they paste back into a spreadsheet as cells." },
+      { t: "Paste cells copied from Excel or Google Sheets and they become a table. Select cells in My Folio and copy, and they paste back into a spreadsheet as cells." },
       { k: "Tab", t: "Next cell. In the last cell it adds a new row" },
       { t: "Deleting a whole table asks first, and Ctrl+Z brings it back." }
     ]
@@ -184,11 +184,11 @@ const TOPICS: Topic[] = [
     id: "sync", title: "Sync, passphrase and recovery code",
     tips: [
       { t: "Your notes are encrypted on your device with your passphrase before they go to Google Drive. Nobody else can read them, not even Google." },
-      { t: "They sync to a Folio folder in your Drive. The chip at the top of the left panel shows the sync state." },
+      { t: "They sync to a My Folio folder in your Drive. The chip at the top of the left panel shows the sync state." },
       { t: "Google sign-in lasts about an hour. When it runs out, your notes keep saving on the device; tap Sign in to sync to catch up." },
       { t: "Forgot your passphrase? Use your recovery code on the unlock screen, then choose a new passphrase." },
       { t: "Without the passphrase or the recovery code, nobody can get your notes back. Keep the code somewhere safe." },
-      { t: "Lock now (in Settings) locks Folio on this device until you enter the passphrase again." }
+      { t: "Lock now (in Settings) locks My Folio on this device until you enter the passphrase again." }
     ]
   },
   {
@@ -196,7 +196,7 @@ const TOPICS: Topic[] = [
     tips: [
       { t: "The buttons at the top open notebooks and pages as drawers." },
       { t: "The toolbar sits above the keyboard. Tap ••• for the buttons that don't fit." },
-      { t: "Install Folio from the browser menu (Add to home screen) for full screen and offline use." }
+      { t: "Install My Folio from the browser menu (Add to home screen) for full screen and offline use." }
     ]
   }
 ];

@@ -1,4 +1,4 @@
-// Folio's themes. Each has a light and a dark mode and its own section colors.
+// My Folio's themes. Each has a light and a dark mode and its own section colors.
 // The note page stays white in every theme unless "dark note page" is on.
 import { BLACK, WHITE, contrast, hexToRgb, mix, paletteFrom, rgbToHex, type RGB, type TabPalette } from "./color";
 import { getPrefs } from "./prefs";

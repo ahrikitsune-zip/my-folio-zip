@@ -70,7 +70,7 @@ export function PageView() {
   });
 
   // Save straight away when leaving a page or closing the app, so the last words are never lost.
-  // Folio's right-click menu in the page text.
+  // My Folio's right-click menu in the page text.
   useEffect(() => {
     if (!editor) return;
     const dom = editor.view.dom;

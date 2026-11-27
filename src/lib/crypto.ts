@@ -1,4 +1,4 @@
-// End-to-end encryption for Folio.
+// End-to-end encryption for My Folio.
 //
 // A random 256-bit data key (DEK, AES-GCM) encrypts every record. The DEK is
 // never stored in the clear: the vault keeps two wrapped copies of it, one

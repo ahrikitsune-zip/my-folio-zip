@@ -10,7 +10,7 @@ const setup = async (p) => {
   await p.getByLabel("Type it again").fill("blue kettle sings");
   await p.getByRole("button", { name: "Create" }).click();
   await p.getByLabel("I saved it somewhere safe").check({ timeout: 20000 });
-  await p.getByRole("button", { name: "Open Folio" }).click();
+  await p.getByRole("button", { name: "Open My Folio" }).click();
   await p.locator(".page-body").waitFor();
   if (await p.getByRole("button", { name: "Open pages" }).isVisible()) await p.getByRole("button", { name: "Open pages" }).click();
   await p.getByRole("button", { name: "Add page" }).click();
@@ -85,7 +85,7 @@ const colText = (p, i) => p.locator(".page-body table tr").evaluateAll((trs, i) 
   await p.screenshot({ path: OUT + "/table-striped.png" });
 
   // Saved in the page: switch away and back.
-  await p.getByRole("button", { name: "Welcome to Folio" }).first().click();
+  await p.getByRole("button", { name: "Welcome to My Folio" }).first().click();
   await p.getByRole("button", { name: "Reading tracker" }).first().click();
   const t = p.locator(".page-body table");
   log("after reopening — style:", await t.getAttribute("data-tstyle"), "| cell color kept:", await p.locator(".page-body [data-bg]").count());

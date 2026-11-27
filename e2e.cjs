@@ -1,4 +1,4 @@
-// End-to-end check of Folio phase 1 against a fake Google (sign-in + Drive API in memory).
+// End-to-end check of My Folio phase 1 against a fake Google (sign-in + Drive API in memory).
 const { chromium } = require("playwright");
 const OUT = process.env.OUT || require("os").tmpdir();
 const APP = "http://localhost:4173/";
@@ -9,7 +9,7 @@ const tick = () => new Date((clock += 1000)).toISOString();
 function listQ(q) {
   const out = [];
   for (const [id, f] of files) {
-    if (q.includes("name='Folio'") && !(f.name === "Folio" && f.folder)) continue;
+    if (q.includes("name='My Folio'") && !(f.name === "My Folio" && f.folder)) continue;
     const m = q.match(/'([^']+)' in parents/);
     if (m && m[1] !== "root" && f.parent !== m[1]) continue;
     if (q.includes("name='vault.json'") && f.name !== "vault.json") continue;
@@ -62,7 +62,7 @@ const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
   await fakeGoogle(laptop);
   let p = await laptop.newPage(); watch(p, "laptop");
   await p.goto(APP);
-  await p.getByRole("heading", { name: "Welcome to Folio" }).waitFor();
+  await p.getByRole("heading", { name: "Welcome to My Folio" }).waitFor();
   await shot(p, "01-welcome");
   await p.getByRole("button", { name: "Use on this device only for now" }).click();
   await p.getByLabel("Passphrase", { exact: true }).fill("short");
@@ -75,7 +75,7 @@ const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
   log("recovery code format ok:", /^([A-Z2-9]{4}-){5}[A-Z2-9]{4}$/.test(recovery));
   await shot(p, "02-recovery");
   await p.getByLabel("I saved it somewhere safe").check();
-  await p.getByRole("button", { name: "Open Folio" }).click();
+  await p.getByRole("button", { name: "Open My Folio" }).click();
   await p.locator(".page-title").waitFor();
   log("opened on welcome page:", await p.locator(".page-title").inputValue());
 
@@ -157,7 +157,7 @@ const shot = (p, name) => p.screenshot({ path: `${OUT}/${name}.png` });
   // lock + unlock
   await p.getByRole("button", { name: "Settings" }).click();
   await p.getByRole("button", { name: "Lock now" }).click();
-  await p.getByRole("heading", { name: "Folio is locked" }).waitFor();
+  await p.getByRole("heading", { name: "My Folio is locked" }).waitFor();
   await p.getByRole("textbox", { name: "Passphrase" }).fill("wrong one!");
   await p.getByRole("button", { name: "Unlock" }).click();
   await p.getByText("That passphrase doesn't match.").waitFor({ timeout: 20000 });
